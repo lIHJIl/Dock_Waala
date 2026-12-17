@@ -1,0 +1,169 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import '../../core/theme/amoled_theme.dart';
+import 'weather_service.dart';
+
+/// AMOLED-safe Open-Meteo weather card for the StandBy split-screen view.
+class WeatherWidgetCard extends StatefulWidget {
+  final AmoledTheme theme;
+  final bool enabled;
+  final String city;
+  final WeatherService? service;
+
+  const WeatherWidgetCard({
+    super.key,
+    required this.theme,
+    required this.enabled,
+    required this.city,
+    this.service,
+  });
+
+  @override
+  State<WeatherWidgetCard> createState() => _WeatherWidgetCardState();
+}
+
+class _WeatherWidgetCardState extends State<WeatherWidgetCard> {
+  late final WeatherService _service;
+  Timer? _poller;
+  WeatherSnapshot? _snapshot;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? WeatherService();
+    if (widget.enabled) {
+      _refresh();
+      _poller = Timer.periodic(
+        const Duration(minutes: 30),
+        (_) => _refresh(),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant WeatherWidgetCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled || oldWidget.city != widget.city) {
+      _poller?.cancel();
+      if (widget.enabled) {
+        _refresh();
+        _poller = Timer.periodic(
+          const Duration(minutes: 30),
+          (_) => _refresh(),
+        );
+      } else {
+        setState(() => _snapshot = null);
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (!widget.enabled || _loading) return;
+    setState(() => _loading = true);
+    try {
+      final result = await _service.fetchByCity(widget.city);
+      if (!mounted) return;
+      setState(() {
+        _snapshot = result;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _poller?.cancel();
+    super.dispose();
+  }
+
+  IconData _weatherIcon(int? code) {
+    if (code == null) return Icons.cloud_outlined;
+    if (code == 0) return Icons.wb_sunny_outlined;
+    if (code <= 3) return Icons.cloud_outlined;
+    if (code <= 67) return Icons.grain_rounded;
+    return Icons.thunderstorm_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A0A0A),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: widget.theme.hairlineBorder),
+      ),
+      child: !widget.enabled
+          ? Row(
+              children: [
+                Icon(
+                  Icons.cloud_off_rounded,
+                  color: widget.theme.subtleText,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Weather Off (Enable in Settings)',
+                    style: TextStyle(
+                      color: widget.theme.subtleText,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Icon(
+                  _weatherIcon(_snapshot?.weatherCode),
+                  color: widget.theme.effectiveAccent,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _snapshot?.city ?? widget.city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: widget.theme.effectiveAccent,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        _snapshot?.conditionLabel ??
+                            (_loading ? 'Updating...' : 'Tap to retry'),
+                        style: TextStyle(
+                          color: widget.theme.subtleText,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  _snapshot != null
+                      ? '${_snapshot!.temperatureC.round()}°C'
+                      : '--°C',
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    color: widget.theme.effectiveAccent,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}

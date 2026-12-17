@@ -1,0 +1,55 @@
+# Reference APKs & decompiled reverse-engineering output (local-only, clean-room boundary)
+Input/
+input/
+decompiled/
+
+# Flutter & Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+.metadata
+**/.metadata
+build/
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/pubspec.lock
+coverage/
+
+# Android / Gradle & Signing (regenerable via `flutter create --platforms=android .` & `flutter pub get`)
+**/.gradle/
+**/.cxx/
+**/local.properties
+**/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+my-dock-app/android/gradle/
+my-dock-app/android/app/src/main/res/
+my-dock-app/android/app/src/debug/
+my-dock-app/android/app/src/profile/
+my-dock-app/README.md
+
+# IDE, Logs & OS
+.idea/
+**/.idea/
+.vscode/
+**/.vscode/
+*.iml
+**/*.iml
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+**/coverage/
