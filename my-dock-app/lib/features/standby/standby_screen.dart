@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/display/display_mode_controller.dart';
 import '../../core/storage/dock_preferences.dart';
 import '../../core/theme/amoled_theme.dart';
 import '../../core/widgets/oled_burn_in_grid.dart';
@@ -37,6 +38,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
   late DockSettings _settings;
   late PageController _pageController;
   late final PomodoroController _pomodoroController;
+  late final DisplayModeController _displayController;
   bool _toolbarVisible = false;
   Timer? _hideToolbarTimer;
 
@@ -63,6 +65,10 @@ class _StandbyScreenState extends State<StandbyScreen> {
     _pageController = PageController(
       initialPage: _settings.clockFaceIndex.clamp(0, _pageCount - 1),
     );
+    _displayController = DisplayModeController(
+      enabled: _settings.adaptiveRefreshEnabled,
+    );
+    _displayController.applyInitialMode();
     _enterStandbyMode();
     if (widget.initialSettings == null) {
       _loadSavedSettings();
@@ -75,6 +81,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
       if (!mounted) return;
       final clampedPage = loaded.clockFaceIndex.clamp(0, _pageCount - 1);
       setState(() => _settings = loaded);
+      _displayController.setEnabled(loaded.adaptiveRefreshEnabled);
       _pomodoroController.updateConfig(
         workMin: loaded.pomodoroWorkMin,
         shortBreakMin: loaded.pomodoroShortBreakMin,
@@ -100,6 +107,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
   }
 
   void _revealToolbar() {
+    _displayController.boost();
     _hideToolbarTimer?.cancel();
     setState(() => _toolbarVisible = true);
     _hideToolbarTimer = Timer(const Duration(seconds: 4), () {
@@ -110,6 +118,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
 
   Future<void> _onSettingsChanged(DockSettings updated) async {
     setState(() => _settings = updated);
+    _displayController.setEnabled(updated.adaptiveRefreshEnabled);
     _pomodoroController.updateConfig(
       workMin: updated.pomodoroWorkMin,
       shortBreakMin: updated.pomodoroShortBreakMin,
@@ -123,6 +132,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
   }
 
   void _openSettingsSheet() {
+    _displayController.boost();
     _hideToolbarTimer?.cancel();
     setState(() => _toolbarVisible = false);
     showModalBottomSheet<void>(
@@ -147,6 +157,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
     _hideToolbarTimer?.cancel();
     _pageController.dispose();
     _pomodoroController.dispose();
+    _displayController.dispose();
     WakelockPlus.disable().catchError((_) {});
     super.dispose();
   }
@@ -157,10 +168,14 @@ class _StandbyScreenState extends State<StandbyScreen> {
 
     return Scaffold(
       backgroundColor: AmoledTheme.canvasBlack,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _revealToolbar,
-        child: SafeArea(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _displayController.boost(),
+        onPointerMove: (_) => _displayController.boost(),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _revealToolbar,
+          child: SafeArea(
           child: SizedBox.expand(
             child: Stack(
               children: [
@@ -179,9 +194,9 @@ class _StandbyScreenState extends State<StandbyScreen> {
                         children: [
                           ...ClockFaceRegistry.faces.map(
                             (face) => Center(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 32),
+                              child: FractionallySizedBox(
+                                widthFactor: 0.72,
+                                heightFactor: 0.72,
                                 child: face.builder(
                                   theme,
                                   _settings.is24Hour,
@@ -191,9 +206,9 @@ class _StandbyScreenState extends State<StandbyScreen> {
                             ),
                           ),
                           Center(
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 32),
+                            child: FractionallySizedBox(
+                              widthFactor: 0.72,
+                              heightFactor: 0.72,
                               child: PomodoroRing(
                                 controller: _pomodoroController,
                                 theme: theme,
@@ -335,6 +350,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

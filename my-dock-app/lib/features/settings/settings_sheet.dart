@@ -153,6 +153,18 @@ class _SettingsSheetState extends State<SettingsSheet> {
               onChanged: (v) =>
                   _update(_settings.copyWith(burnInGridEnabled: v)),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Adaptive Refresh Rate'),
+              subtitle: Text(
+                'Max FPS on touch & animation, lowest Hz when idle',
+                style: TextStyle(color: theme.subtleText, fontSize: 12),
+              ),
+              value: _settings.adaptiveRefreshEnabled,
+              activeThumbColor: theme.effectiveAccent,
+              onChanged: (v) =>
+                  _update(_settings.copyWith(adaptiveRefreshEnabled: v)),
+            ),
             Row(
               children: [
                 Text(

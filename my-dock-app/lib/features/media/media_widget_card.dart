@@ -39,6 +39,11 @@ class _MediaWidgetCardState extends State<MediaWidgetCard> {
       info = await _bridge.getPlaybackState();
     }
     if (!mounted) return;
+    final changed = granted != _hasPermission ||
+        info?.title != _info?.title ||
+        info?.artist != _info?.artist ||
+        info?.isPlaying != _info?.isPlaying;
+    if (!changed) return;
     setState(() {
       _hasPermission = granted;
       _info = info;

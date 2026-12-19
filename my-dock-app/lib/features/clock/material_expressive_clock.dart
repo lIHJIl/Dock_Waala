@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/amoled_theme.dart';
+import 'clock_tick_scheduler.dart';
 
 /// Material 3 expressive-inspired clock face adapted for #000000 AMOLED safety.
 class MaterialExpressiveClock extends StatefulWidget {
@@ -24,7 +24,7 @@ class MaterialExpressiveClock extends StatefulWidget {
 }
 
 class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
-  Timer? _tickTimer;
+  late final ClockTickScheduler _scheduler;
   late DateTime _now;
 
   DateTime _getNow() => widget.nowProvider?.call() ?? DateTime.now();
@@ -33,15 +33,27 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
   void initState() {
     super.initState();
     _now = _getNow();
-    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _now = _getNow());
-    });
+    _scheduler = ClockTickScheduler(
+      showSeconds: widget.showSeconds,
+      nowProvider: _getNow,
+      onTick: (now) {
+        if (!mounted) return;
+        setState(() => _now = now);
+      },
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant MaterialExpressiveClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showSeconds != widget.showSeconds) {
+      _scheduler.updateConfig(showSeconds: widget.showSeconds);
+    }
   }
 
   @override
   void dispose() {
-    _tickTimer?.cancel();
+    _scheduler.dispose();
     super.dispose();
   }
 
@@ -56,7 +68,7 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
     final dateStr = DateFormat('EEE, MMM d').format(_now);
 
     return FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: BoxFit.contain,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

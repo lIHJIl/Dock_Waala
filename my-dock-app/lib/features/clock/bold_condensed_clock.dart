@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/amoled_theme.dart';
+import 'clock_tick_scheduler.dart';
 
 /// Bold Condensed / Poster clock face using bundled BebasNeue typography.
 class BoldCondensedClock extends StatefulWidget {
@@ -23,7 +23,7 @@ class BoldCondensedClock extends StatefulWidget {
 }
 
 class _BoldCondensedClockState extends State<BoldCondensedClock> {
-  Timer? _tickTimer;
+  late final ClockTickScheduler _scheduler;
   late DateTime _now;
 
   DateTime _getNow() => widget.nowProvider?.call() ?? DateTime.now();
@@ -32,15 +32,27 @@ class _BoldCondensedClockState extends State<BoldCondensedClock> {
   void initState() {
     super.initState();
     _now = _getNow();
-    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _now = _getNow());
-    });
+    _scheduler = ClockTickScheduler(
+      showSeconds: widget.showSeconds,
+      nowProvider: _getNow,
+      onTick: (now) {
+        if (!mounted) return;
+        setState(() => _now = now);
+      },
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant BoldCondensedClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showSeconds != widget.showSeconds) {
+      _scheduler.updateConfig(showSeconds: widget.showSeconds);
+    }
   }
 
   @override
   void dispose() {
-    _tickTimer?.cancel();
+    _scheduler.dispose();
     super.dispose();
   }
 
@@ -54,7 +66,7 @@ class _BoldCondensedClockState extends State<BoldCondensedClock> {
     final dateStr = DateFormat('EEEE, MMM d').format(_now).toUpperCase();
 
     return FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: BoxFit.contain,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

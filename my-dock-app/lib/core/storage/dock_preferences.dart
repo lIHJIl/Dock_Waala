@@ -10,6 +10,7 @@ class DockSettings {
   final bool burnInShiftEnabled;
   final int burnInIntervalSec;
   final bool burnInGridEnabled;
+  final bool adaptiveRefreshEnabled;
   final double dimOpacity;
   final int pomodoroWorkMin;
   final int pomodoroShortBreakMin;
@@ -28,6 +29,7 @@ class DockSettings {
     this.burnInShiftEnabled = true,
     this.burnInIntervalSec = 60,
     this.burnInGridEnabled = true,
+    this.adaptiveRefreshEnabled = true,
     this.dimOpacity = 1.0,
     this.pomodoroWorkMin = 25,
     this.pomodoroShortBreakMin = 5,
@@ -47,6 +49,7 @@ class DockSettings {
     bool? burnInShiftEnabled,
     int? burnInIntervalSec,
     bool? burnInGridEnabled,
+    bool? adaptiveRefreshEnabled,
     double? dimOpacity,
     int? pomodoroWorkMin,
     int? pomodoroShortBreakMin,
@@ -65,6 +68,8 @@ class DockSettings {
       burnInShiftEnabled: burnInShiftEnabled ?? this.burnInShiftEnabled,
       burnInIntervalSec: burnInIntervalSec ?? this.burnInIntervalSec,
       burnInGridEnabled: burnInGridEnabled ?? this.burnInGridEnabled,
+      adaptiveRefreshEnabled:
+          adaptiveRefreshEnabled ?? this.adaptiveRefreshEnabled,
       dimOpacity: dimOpacity ?? this.dimOpacity,
       pomodoroWorkMin: pomodoroWorkMin ?? this.pomodoroWorkMin,
       pomodoroShortBreakMin:
@@ -98,6 +103,7 @@ class DockPreferences {
   static const _kShiftEnabled = 'oled_shift_enabled';
   static const _kShiftInterval = 'oled_shift_interval_sec';
   static const _kGridEnabled = 'oled_grid_enabled';
+  static const _kAdaptiveRefresh = 'display_adaptive_refresh';
   static const _kDimOpacity = 'oled_dim_opacity';
   static const _kPomoWorkMin = 'pomo_work_min';
   static const _kPomoShortBreakMin = 'pomo_short_break_min';
@@ -130,6 +136,7 @@ class DockPreferences {
       burnInShiftEnabled: prefs.getBool(_kShiftEnabled) ?? true,
       burnInIntervalSec: prefs.getInt(_kShiftInterval) ?? 60,
       burnInGridEnabled: prefs.getBool(_kGridEnabled) ?? true,
+      adaptiveRefreshEnabled: prefs.getBool(_kAdaptiveRefresh) ?? true,
       dimOpacity: (prefs.getDouble(_kDimOpacity) ?? 1.0).clamp(0.25, 1.0),
       pomodoroWorkMin: prefs.getInt(_kPomoWorkMin) ?? 25,
       pomodoroShortBreakMin: prefs.getInt(_kPomoShortBreakMin) ?? 5,
@@ -152,6 +159,7 @@ class DockPreferences {
       prefs.setBool(_kShiftEnabled, settings.burnInShiftEnabled),
       prefs.setInt(_kShiftInterval, settings.burnInIntervalSec),
       prefs.setBool(_kGridEnabled, settings.burnInGridEnabled),
+      prefs.setBool(_kAdaptiveRefresh, settings.adaptiveRefreshEnabled),
       prefs.setDouble(_kDimOpacity, settings.dimOpacity),
       prefs.setInt(_kPomoWorkMin, settings.pomodoroWorkMin),
       prefs.setInt(_kPomoShortBreakMin, settings.pomodoroShortBreakMin),

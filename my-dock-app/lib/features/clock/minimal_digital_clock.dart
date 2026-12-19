@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/amoled_theme.dart';
+import 'clock_tick_scheduler.dart';
 
 /// Phase 1 Ultra-Minimal Digital Clock + Date on true-black AMOLED canvas.
 class MinimalDigitalClock extends StatefulWidget {
@@ -23,7 +23,7 @@ class MinimalDigitalClock extends StatefulWidget {
 }
 
 class _MinimalDigitalClockState extends State<MinimalDigitalClock> {
-  Timer? _tickTimer;
+  late final ClockTickScheduler _scheduler;
   late DateTime _now;
 
   DateTime _getNow() => widget.nowProvider?.call() ?? DateTime.now();
@@ -32,15 +32,27 @@ class _MinimalDigitalClockState extends State<MinimalDigitalClock> {
   void initState() {
     super.initState();
     _now = _getNow();
-    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _now = _getNow());
-    });
+    _scheduler = ClockTickScheduler(
+      showSeconds: widget.showSeconds,
+      nowProvider: _getNow,
+      onTick: (now) {
+        if (!mounted) return;
+        setState(() => _now = now);
+      },
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant MinimalDigitalClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showSeconds != widget.showSeconds) {
+      _scheduler.updateConfig(showSeconds: widget.showSeconds);
+    }
   }
 
   @override
   void dispose() {
-    _tickTimer?.cancel();
+    _scheduler.dispose();
     super.dispose();
   }
 
@@ -54,7 +66,7 @@ class _MinimalDigitalClockState extends State<MinimalDigitalClock> {
     final dateStr = DateFormat('EEE, MMM d').format(_now);
 
     return FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: BoxFit.contain,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

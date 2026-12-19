@@ -20,6 +20,7 @@ This file gives AI coding agents instant awareness of the **Dock Waala** workspa
 ```text
 Dock_Waala/
 ├── .gitignore                   # Ignores Input/, decompiled/, build/, .gradle/, *.apk, IDE files
+├── build-dock-waala.bat         # One-click Windows APK builder (Debug/Release)
 ├── Input/Focus_dock_bundle/     # Reference APK & splits (gitignored, read-only)
 ├── decompiled/                  # Gitignored apktool/jadx outputs
 ├── LICENSE                      # MIT License
@@ -31,9 +32,9 @@ Dock_Waala/
     ├── assets/fonts/            # Bundled OFL .ttf fonts (JetBrainsMono, BebasNeue, Silkscreen)
     ├── lib/
     │   ├── main.dart            # App entry -> StandbyScreen
-    │   ├── core/                # storage/dock_preferences.dart, theme/amoled_theme.dart, widgets/ (OledBurnInGuard & OledBurnInGrid)
-    │   └── features/            # battery/, clock/ (ClockFaceRegistry + 7 faces), media/, pomodoro/, settings/, standby/, weather/
-    ├── test/                    # Unit & widget tests (12 test suites)
+    │   ├── core/                # display/, storage/dock_preferences.dart, theme/amoled_theme.dart, widgets/ (OledBurnInGuard & OledBurnInGrid)
+    │   └── features/            # battery/, clock/ (ClockFaceRegistry, ClockTickScheduler + 7 faces), media/, pomodoro/, settings/, standby/, weather/
+    ├── test/                    # Unit & widget tests (14 test suites, 17 tests)
     └── pubspec.yaml             # material_ui, wakelock_plus, battery_plus, intl, shared_preferences, http
 ```
 
@@ -56,6 +57,8 @@ If a fresh shell session does not have these on `PATH`, prepend them explicitly:
 1. **`material_ui` Import (Flutter 3.50.3):** `package:flutter/material.dart` is deprecated in Flutter 3.47+ and triggers analyzer infos. Always import `package:material_ui/material_ui.dart` in `lib/` and `test/`.
 2. **Windows Kotlin Incremental Cache Lock:** `my-dock-app/android/gradle.properties` includes `kotlin.incremental=false` to prevent `Could not close incremental caches ... .tab` failures on Windows. Do not remove it.
 3. **PowerShell `sdkmanager` Semicolons:** If invoking `sdkmanager.bat` from PowerShell, wrap it in `cmd /c` so package IDs containing `;` (e.g., `"platforms;android-36"`) are not split.
+4. **Adaptive Refresh & Idle Ticking:** Clock faces use `ClockTickScheduler` (minute-aligned when `showSeconds == false` so LTPO/AMOLED screens settle cleanly with zero redraws for ~59.9s). `DisplayModeController` boosts to `'high'` on touch for 3s and returns to `'auto'` (`preferredDisplayModeId = 0`).
+5. **Debug Builds by Default:** Run `flutter build apk --debug` during iteration unless a release build is explicitly requested.
 
 ---
 

@@ -48,11 +48,13 @@
   * Wrap the entire standby clock/widget stage in an animated offset container.
   * Every `N` seconds (default **60 seconds**, configurable), compute a subtle bounded `(dx, dy)` offset within `[-12dp, +12dp]` so pixels never stay static on the same subpixel row/column.
   * Animate the shift smoothly (`1000ms`–`1500ms` `Curves.easeInOut`) so it is imperceptible to the eye while protecting the AMOLED panel.
-* **Subtle Burn-In Grid (`OledBurnInGrid`):** Optional ultra-faint AMOLED pixel grid overlay (`oled_grid_enabled`, default `true`).
+* **Subtle Burn-In Grid (`OledBurnInGrid`):** Optional true-black **1-physical-pixel** micro-grid overlay spaced every **4 physical pixels** (scaled by `devicePixelRatio`, `oled_grid_enabled`, default `true`), flipping phase by 2px every 60 seconds.
 * **Night/Dim Mode:** Global opacity slider (`dimOpacity` clamped to `0.25–1.0`) in `SettingsSheet` to lower text/accent brightness in dark rooms.
 
 ### 3.2 Clock & Date Engine
-* **Update Tick:** Driven by a lightweight 1-second `Timer` aligned to wall-clock seconds (`DateTime.now()`).
+* **Update Tick (`ClockTickScheduler`):** Minute-aligned when `showSeconds` is OFF (producing zero frames for ~59.9s so LTPO/AMOLED displays can idle cleanly) and second-aligned when `showSeconds` is ON.
+* **Scaling:** All 7 clock faces and `PomodoroRing` use `FittedBox(BoxFit.contain)` inside `FractionallySizedBox(widthFactor: 0.72, heightFactor: 0.72)` for balanced ~72% landscape fill across screen sizes.
+* **Adaptive Refresh Rate (`DisplayModeController`):** Requests max supported Hz (`"high"`) on touch/interaction for 3 seconds, then returns control to Android OS (`"auto"`, `preferredDisplayModeId = 0`).
 * **Supported Formats:** 12-hour (with optional AM/PM) and 24-hour toggle, optional seconds display, and date string (`EEE, MMM d` or customizable).
 * **Clock Faces (`ClockFaceRegistry` — 7 AMOLED Faces):**
   1. **Minimal Digital** (`MinimalDigitalClock`)

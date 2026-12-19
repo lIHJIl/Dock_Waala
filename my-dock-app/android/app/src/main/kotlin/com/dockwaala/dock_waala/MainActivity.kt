@@ -11,6 +11,7 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Display
 import android.view.WindowManager
 import androidx.core.app.NotificationManagerCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -19,6 +20,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val mediaChannelName = "com.dockwaala/media"
+    private val displayChannelName = "com.dockwaala/display"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +68,76 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, displayChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setRefreshMode" -> {
+                        val mode = call.argument<String>("mode") ?: "auto"
+                        applyRefreshMode(mode)
+                        result.success(true)
+                    }
+                    "getSupportedRefreshRates" -> result.success(getRefreshRateStats())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun getCurrentDisplay(): Display? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
+    }
+
+    private fun applyRefreshMode(mode: String) {
+        val currentDisplay = getCurrentDisplay() ?: return
+        val params = window.attributes
+        val currentMode = currentDisplay.mode
+        val matchingModes = currentDisplay.supportedModes.filter {
+            it.physicalWidth == currentMode.physicalWidth &&
+                it.physicalHeight == currentMode.physicalHeight
+        }
+        when (mode) {
+            "high" -> {
+                val maxMode = matchingModes.maxByOrNull { it.refreshRate }
+                if (maxMode != null) {
+                    params.preferredDisplayModeId = maxMode.modeId
+                }
+            }
+            "low" -> {
+                val minMode = matchingModes.minByOrNull { it.refreshRate }
+                if (minMode != null) {
+                    params.preferredDisplayModeId = minMode.modeId
+                }
+            }
+            else -> {
+                params.preferredDisplayModeId = 0
+            }
+        }
+        window.attributes = params
+    }
+
+    private fun getRefreshRateStats(): Map<String, Float> {
+        val currentDisplay = getCurrentDisplay() ?: return mapOf(
+            "minHz" to 60f,
+            "maxHz" to 60f,
+            "currentHz" to 60f,
+        )
+        val currentMode = currentDisplay.mode
+        val matchingModes = currentDisplay.supportedModes.filter {
+            it.physicalWidth == currentMode.physicalWidth &&
+                it.physicalHeight == currentMode.physicalHeight
+        }
+        val minHz = matchingModes.minOfOrNull { it.refreshRate } ?: currentMode.refreshRate
+        val maxHz = matchingModes.maxOfOrNull { it.refreshRate } ?: currentMode.refreshRate
+        return mapOf(
+            "minHz" to minHz,
+            "maxHz" to maxHz,
+            "currentHz" to currentMode.refreshRate,
+        )
     }
 
     private fun isNotificationAccessGranted(): Boolean {

@@ -31,7 +31,7 @@ class PomodoroRing extends StatelessWidget {
             : theme.effectiveAccent;
 
         return FittedBox(
-          fit: BoxFit.scaleDown,
+          fit: BoxFit.contain,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

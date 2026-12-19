@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/amoled_theme.dart';
+import 'clock_tick_scheduler.dart';
 
 /// Pure-Flutter 3D split-flap Retro Flip Clock on an AMOLED-safe dark palette.
 class FlipClock extends StatefulWidget {
@@ -24,7 +24,7 @@ class FlipClock extends StatefulWidget {
 }
 
 class _FlipClockState extends State<FlipClock> {
-  Timer? _tickTimer;
+  late final ClockTickScheduler _scheduler;
   late DateTime _now;
 
   DateTime _getNow() => widget.nowProvider?.call() ?? DateTime.now();
@@ -33,15 +33,27 @@ class _FlipClockState extends State<FlipClock> {
   void initState() {
     super.initState();
     _now = _getNow();
-    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _now = _getNow());
-    });
+    _scheduler = ClockTickScheduler(
+      showSeconds: widget.showSeconds,
+      nowProvider: _getNow,
+      onTick: (now) {
+        if (!mounted) return;
+        setState(() => _now = now);
+      },
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant FlipClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showSeconds != widget.showSeconds) {
+      _scheduler.updateConfig(showSeconds: widget.showSeconds);
+    }
   }
 
   @override
   void dispose() {
-    _tickTimer?.cancel();
+    _scheduler.dispose();
     super.dispose();
   }
 
@@ -57,7 +69,7 @@ class _FlipClockState extends State<FlipClock> {
     final dateStr = DateFormat('EEE, MMM d').format(_now).toUpperCase();
 
     return FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: BoxFit.contain,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

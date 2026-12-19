@@ -13,7 +13,7 @@ class OledBurnInGrid extends StatefulWidget {
     super.key,
     this.enabled = true,
     this.flipInterval = const Duration(minutes: 1),
-    this.spacing = 2.0,
+    this.spacing = 4.0,
     this.lineWidth = 1.0,
   });
 
@@ -58,14 +58,16 @@ class _OledBurnInGridState extends State<OledBurnInGrid> {
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return const SizedBox.shrink();
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final effectiveDpr = dpr > 0 ? dpr : 1.0;
     return IgnorePointer(
       child: SizedBox.expand(
         child: CustomPaint(
           key: ValueKey<int>(_phase),
           painter: _BurnInGridPainter(
             phase: _phase,
-            spacing: widget.spacing,
-            lineWidth: widget.lineWidth,
+            spacing: widget.spacing / effectiveDpr,
+            lineWidth: widget.lineWidth / effectiveDpr,
           ),
         ),
       ),
