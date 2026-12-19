@@ -87,17 +87,17 @@ class _RomanAnalogClockState extends State<RomanAnalogClock> {
     return FittedBox(
       fit: BoxFit.contain,
       child: SizedBox(
-        width: 440,
+        width: 340,
         height: 250,
         child: Stack(
           alignment: Alignment.center,
           children: [
             Positioned(top: 4, child: Text('XII', style: numeralStyle)),
             Positioned(bottom: 4, child: Text('VI', style: numeralStyle)),
-            Positioned(left: 24, child: Text('IX', style: numeralStyle)),
-            Positioned(right: 24, child: Text('III', style: numeralStyle)),
+            Positioned(left: 8, child: Text('IX', style: numeralStyle)),
+            Positioned(right: 8, child: Text('III', style: numeralStyle)),
             Positioned(
-              right: 84,
+              right: 68,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,

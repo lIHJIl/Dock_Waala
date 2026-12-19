@@ -1,7 +1,7 @@
 # Clean-Room Functional Specification (`SPEC.md`)
 
 **Target Stack:** Flutter (Android 10+ / API 29+)  
-**Current Version:** `0.2.r3` (`pubspec.yaml`: `0.2.3+4`)  
+**Current Version:** `0.2.r3.1` (`pubspec.yaml`: `0.2.3+5`)  
 **Reference Studied:** Focus Dock (`com.rishukumarcodes.Standbyclock`, v5.2.5)
 
 > **Clean-Room Policy:** This specification documents the *functional mechanics* observed in the decompiled reference APK (`decompiled/`). Zero proprietary code, branding, fonts, images, ads, analytics, or billing SDKs are carried over.
@@ -54,7 +54,7 @@
 
 ### 3.2 Clock & Date Engine
 * **Update Tick (`ClockTickScheduler`):** Minute-aligned when `showSeconds` is OFF (producing zero frames for ~59.9s so LTPO/AMOLED displays can idle cleanly) and second-aligned when `showSeconds` is ON.
-* **Scaling:** All 7 clock faces and `PomodoroRing` use `FittedBox(BoxFit.contain)` inside `FractionallySizedBox(widthFactor: 0.72, heightFactor: 0.72)` for balanced ~72% landscape fill across screen sizes.
+* **Scaling:** All 11 clock faces and `PomodoroRing` use `FittedBox(BoxFit.contain)` inside `FractionallySizedBox(widthFactor: 0.90, heightFactor: 0.90)` at idle, smoothly animating via `AnimatedScale` (`240ms`, `Cubic(0.23, 1.0, 0.32, 1.0)`) to `0.72` while the tap-to-reveal toolbar is shown.
 * **Adaptive Refresh Rate (`DisplayModeController`):** Requests max supported Hz (`"high"`) on touch/interaction for 3 seconds, then returns control to Android OS (`"auto"`, `preferredDisplayModeId = 0`).
 * **Supported Formats:** 12-hour (with optional AM/PM) and 24-hour toggle, optional seconds display, and date string (`EEE, MMM d` or customizable).
 * **Clock Faces (`ClockFaceRegistry` — 11 AMOLED Faces):**

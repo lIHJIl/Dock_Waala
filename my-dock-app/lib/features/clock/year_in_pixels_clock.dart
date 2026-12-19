@@ -85,8 +85,8 @@ class _YearInPixelsClockState extends State<YearInPixelsClock> {
     return FittedBox(
       fit: BoxFit.contain,
       child: SizedBox(
-        width: 680,
-        height: 300,
+        width: 620,
+        height: 288,
         child: Row(
           children: [
             Expanded(
@@ -114,10 +114,10 @@ class _YearInPixelsClockState extends State<YearInPixelsClock> {
                       fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   SizedBox(
-                    width: 470,
-                    height: 176,
+                    width: 440,
+                    height: 170,
                     child: CustomPaint(
                       painter: _YearDotGridPainter(
                         totalDays: totalDays,
@@ -132,7 +132,7 @@ class _YearInPixelsClockState extends State<YearInPixelsClock> {
                 ],
               ),
             ),
-            const SizedBox(width: 24),
+            const SizedBox(width: 16),
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -146,7 +146,7 @@ class _YearInPixelsClockState extends State<YearInPixelsClock> {
                   subTextColor: widget.theme.subtleText,
                   fontFamily: widget.theme.fontFamily,
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
                 _PercentRing(
                   title: monthLabel,
                   percentLabel: '${monthPercent.round()}%',

@@ -34,7 +34,7 @@ Dock_Waala/
     │   ├── main.dart            # App entry -> StandbyScreen
     │   ├── core/                # display/, storage/dock_preferences.dart, theme/amoled_theme.dart, widgets/ (OledBurnInGuard & OledBurnInGrid)
     │   └── features/            # battery/, clock/ (ClockFaceRegistry, ClockTickScheduler + 11 faces), media/, pomodoro/, settings/, standby/, weather/
-    ├── test/                    # Unit & widget tests (17 test suites, 27 tests)
+    ├── test/                    # Unit & widget tests (17 test suites, 28 tests)
     └── pubspec.yaml             # material_ui, wakelock_plus, battery_plus, intl, shared_preferences, http
 ```
 
@@ -59,7 +59,7 @@ If a fresh shell session does not have these on `PATH`, prepend them explicitly:
 3. **PowerShell `sdkmanager` Semicolons:** If invoking `sdkmanager.bat` from PowerShell, wrap it in `cmd /c` so package IDs containing `;` (e.g., `"platforms;android-36"`) are not split.
 4. **Adaptive Refresh & Idle Ticking:** Clock faces use `ClockTickScheduler` (minute-aligned when `showSeconds == false` so LTPO/AMOLED screens settle cleanly with zero redraws for ~59.9s). `DisplayModeController` boosts to `'high'` on touch for 3s and returns to `'auto'` (`preferredDisplayModeId = 0`).
 5. **Debug Builds by Default:** Run `flutter build apk --debug` during iteration unless a release build is explicitly requested.
-6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = chapter number (`2` = Project Reincarnation), `z` = completed phase (`r3`). Current display version: **`0.2.r3`** (`pubspec.yaml` uses numeric SemVer `0.2.3+4` for Gradle compatibility). Update after every phase.
+6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = chapter number (`2` = Project Reincarnation), `z` = completed phase (`r3.1`). Current display version: **`0.2.r3.1`** (`pubspec.yaml` uses numeric SemVer `0.2.3+5` for Gradle compatibility). Update after every phase.
 
 ---
 
@@ -80,10 +80,11 @@ flutter build apk --debug
 * **Phase 4 (Complete):** `ClockFaceRegistry` + 5 new AMOLED-safe faces (`BoldCondensedClock`, `PixelMatrixClock`, `AnalogDialClock`, `MaterialExpressiveClock`, `LiquidGlassClock`).
 * **Phase 5 (Complete):** Pomodoro focus timer (`PomodoroController` state machine + `PomodoroRing` `CustomPainter` + daily session rollover + `SettingsSheet` focus duration).
 * **Phase 6 (Complete):** `StandBySplitScreen` 2-column widget stage (9 swipeable pages total in `StandbyScreen`: 7 clock faces + Pomodoro + Split-Screen), `OledBurnInGrid`, opt-in `MediaSessionManager` media controls (`MediaListenerService.kt`), and opt-in Open-Meteo `WeatherService` & `WeatherWidgetCard` (city-name geocoding, no location permission).
-* **Project Reincarnation (`0.2.r3`):**
+* **Project Reincarnation (`0.2.r3.1`):**
   * **Phase R1 (Complete):** Fade + scale swipe transitions, scroll-only page dots (auto-hide after `1.5s`), infinite scrolling, and page auto-swipe (`Off` / `30s` / `1m` / `5m`).
   * **Phase R2 (Complete):** Full-screen landscape `CustomizationStudio` with live mini preview + in-studio face switcher (Prev/Next chevrons & face chips), dual-tone `AmoledTheme`, categorized palettes (`Soft`, `Pastels`, `Saturated`, `Neon` + `Randomise` + `Refresh daily`), 5 offline OFL fonts, per-face `FaceOverride` (colors/font/alignment), and `°C / °F` toggle.
   * **Phase R2.1 (Complete):** `RepaintBoundary` caching on `OledBurnInGrid` & `PageView` children + GPU-composited `FadeTransition` for smooth swipe scrolling.
   * **Phase R2.2 (Complete):** `OledBurnInGrid` converted to a cached `4×4` `ui.ImageShader` tile (`TileMode.repeated`), cutting ~1,200 `drawLine` calls down to 1 `drawRect`.
   * **Phase R3 (Complete):** 4 screenshot-inspired faces added to `ClockFaceRegistry` (`11` total): `YearInPixelsClock`, `RomanAnalogClock` (with Roman year), `TiltedBoldClock`, and `WeatherDashboardFace` (Moon Phase + Sunrise/Sunset arc + extended Open-Meteo metrics).
+  * **Phase R3.1 (Complete):** `90%` idle clock coverage ↔ `72%` toolbar-visible mode via `240ms` GPU `AnimatedScale` (`Cubic(0.23, 1.0, 0.32, 1.0)`) on tap/timeout, plus tighter `YearInPixelsClock` (`620×288`) & `RomanAnalogClock` (`340×250`) bounds.
   * **Phase R4–R5 (Planned):** Performance Stats HUD and Pac-Man animated clock face.

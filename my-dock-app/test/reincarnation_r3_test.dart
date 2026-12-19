@@ -1,14 +1,17 @@
 import 'dart:convert';
+import 'package:dock_waala/core/storage/dock_preferences.dart';
 import 'package:dock_waala/core/theme/amoled_theme.dart';
 import 'package:dock_waala/features/clock/roman_analog_clock.dart';
 import 'package:dock_waala/features/clock/tilted_bold_clock.dart';
 import 'package:dock_waala/features/clock/weather_dashboard_face.dart';
 import 'package:dock_waala/features/clock/year_in_pixels_clock.dart';
+import 'package:dock_waala/features/standby/standby_screen.dart';
 import 'package:dock_waala/features/weather/weather_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('YearInPixelsClock handles leap years and day-of-year math', () {
@@ -142,5 +145,34 @@ void main() {
       ),
     );
     expect(find.text('Weather off · Enable in Settings'), findsOneWidget);
+  });
+
+  testWidgets('StandbyScreen scales 90% idle <-> 72% on tap and auto-restores',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: StandbyScreen(
+          initialSettings: DockSettings(burnInShiftEnabled: false),
+        ),
+      ),
+    );
+
+    final scaleFinder = find.byKey(const ValueKey<String>('standby_focus_scale'));
+    expect(tester.widget<AnimatedScale>(scaleFinder).scale, 1.0);
+
+    // First tap reveals toolbar and shrinks to 0.72 / 0.90.
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(scaleFinder).scale, closeTo(0.8, 0.001));
+
+    // Second tap immediately restores 1.0 (90% fullscreen).
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(scaleFinder).scale, 1.0);
   });
 }

@@ -176,6 +176,16 @@ class _StandbyScreenState extends State<StandbyScreen> {
     });
   }
 
+  void _toggleToolbar() {
+    if (_toolbarVisible) {
+      _displayController.boost();
+      _hideToolbarTimer?.cancel();
+      setState(() => _toolbarVisible = false);
+    } else {
+      _revealToolbar();
+    }
+  }
+
   void _showScrollDots({bool autoHide = true}) {
     _hideDotsTimer?.cancel();
     if (!_dotsVisible) {
@@ -263,32 +273,50 @@ class _StandbyScreenState extends State<StandbyScreen> {
   }
 
   Widget _buildPageContent(int realIndex, AmoledTheme theme) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final focusScale = _toolbarVisible ? (0.72 / 0.90) : 1.0;
+    final scaleDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 240);
+    const scaleCurve = Cubic(0.23, 1.0, 0.32, 1.0);
+
     if (realIndex < ClockFaceRegistry.faces.length) {
       final face = ClockFaceRegistry.faces[realIndex];
       final faceTheme = _settings.resolveThemeForFace(face.id);
       return Center(
-        child: FractionallySizedBox(
-          widthFactor: 0.72,
-          heightFactor: 0.72,
-          child: face.builder(
-            faceTheme,
-            _settings.is24Hour,
-            _settings.showSeconds,
-            weatherEnabled: _settings.weatherEnabled,
-            weatherCity: _settings.weatherCity,
-            tempUnit: _settings.tempUnit,
+        child: AnimatedScale(
+          key: const ValueKey<String>('standby_focus_scale'),
+          scale: focusScale,
+          duration: scaleDuration,
+          curve: scaleCurve,
+          child: FractionallySizedBox(
+            widthFactor: 0.90,
+            heightFactor: 0.90,
+            child: face.builder(
+              faceTheme,
+              _settings.is24Hour,
+              _settings.showSeconds,
+              weatherEnabled: _settings.weatherEnabled,
+              weatherCity: _settings.weatherCity,
+              tempUnit: _settings.tempUnit,
+            ),
           ),
         ),
       );
     }
     if (realIndex == _pomodoroPageIndex) {
       return Center(
-        child: FractionallySizedBox(
-          widthFactor: 0.72,
-          heightFactor: 0.72,
-          child: PomodoroRing(
-            controller: _pomodoroController,
-            theme: theme,
+        child: AnimatedScale(
+          key: const ValueKey<String>('standby_focus_scale'),
+          scale: focusScale,
+          duration: scaleDuration,
+          curve: scaleCurve,
+          child: FractionallySizedBox(
+            widthFactor: 0.90,
+            heightFactor: 0.90,
+            child: PomodoroRing(
+              controller: _pomodoroController,
+              theme: theme,
+            ),
           ),
         ),
       );
@@ -333,7 +361,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
         onPointerMove: (_) => _displayController.boost(),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: _revealToolbar,
+          onTap: _toggleToolbar,
           child: SafeArea(
             child: SizedBox.expand(
               child: Stack(
