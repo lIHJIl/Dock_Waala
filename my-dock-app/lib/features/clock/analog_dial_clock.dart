@@ -169,7 +169,7 @@ class _AnalogDialPainter extends CustomPainter {
     final minAngle =
         ((now.minute + now.second / 60.0) * 6 - 90) * math.pi / 180;
     final minPaint = Paint()
-      ..color = theme.effectiveAccent
+      ..color = theme.effectiveSecondary
       ..strokeWidth = 2.8
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
@@ -185,7 +185,7 @@ class _AnalogDialPainter extends CustomPainter {
     if (showSeconds) {
       final secAngle = (now.second * 6 - 90) * math.pi / 180;
       final secPaint = Paint()
-        ..color = theme.subtleText
+        ..color = theme.effectiveSecondary
         ..strokeWidth = 1.4
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(

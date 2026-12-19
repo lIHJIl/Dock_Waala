@@ -8,6 +8,7 @@ class WeatherWidgetCard extends StatefulWidget {
   final AmoledTheme theme;
   final bool enabled;
   final String city;
+  final String tempUnit;
   final WeatherService? service;
 
   const WeatherWidgetCard({
@@ -15,6 +16,7 @@ class WeatherWidgetCard extends StatefulWidget {
     required this.theme,
     required this.enabled,
     required this.city,
+    this.tempUnit = 'C',
     this.service,
   });
 
@@ -88,6 +90,13 @@ class _WeatherWidgetCardState extends State<WeatherWidgetCard> {
     return Icons.thunderstorm_outlined;
   }
 
+  String _formatTemp(double tempC) {
+    if (widget.tempUnit == 'F') {
+      return '${(tempC * 9 / 5 + 32).round()}°F';
+    }
+    return '${tempC.round()}°C';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -153,8 +162,8 @@ class _WeatherWidgetCardState extends State<WeatherWidgetCard> {
                 ),
                 Text(
                   _snapshot != null
-                      ? '${_snapshot!.temperatureC.round()}°C'
-                      : '--°C',
+                      ? _formatTemp(_snapshot!.temperatureC)
+                      : '--°${widget.tempUnit}',
                   style: TextStyle(
                     fontFamily: 'JetBrainsMono',
                     color: widget.theme.effectiveAccent,

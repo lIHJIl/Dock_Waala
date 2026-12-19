@@ -50,7 +50,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('7:40'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text(':40'), findsOneWidget);
     expect(find.text('Midnight Focus'), findsOneWidget);
     expect(find.text('Weather Off (Enable in Settings)'), findsOneWidget);
     expect(find.text('FOCUS · 25:00'), findsOneWidget);

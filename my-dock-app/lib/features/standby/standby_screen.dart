@@ -11,7 +11,7 @@ import '../battery/battery_pill.dart';
 import '../clock/clock_face_registry.dart';
 import '../pomodoro/pomodoro_controller.dart';
 import '../pomodoro/pomodoro_ring.dart';
-import '../settings/settings_sheet.dart';
+import '../settings/customization_studio.dart';
 import 'standby_split_screen.dart';
 
 /// Full-screen landscape AMOLED standby stage for Dock Waala.
@@ -33,14 +33,28 @@ class _StandbyScreenState extends State<StandbyScreen> {
   static int get _pageCount => ClockFaceRegistry.faces.length + 2;
   static int get _pomodoroPageIndex => ClockFaceRegistry.faces.length;
   static int get _splitScreenPageIndex => ClockFaceRegistry.faces.length + 1;
+  static const int _infiniteMultiplier = 1000;
 
   late final DockPreferences _preferences;
   late DockSettings _settings;
   late PageController _pageController;
   late final PomodoroController _pomodoroController;
   late final DisplayModeController _displayController;
+
   bool _toolbarVisible = false;
+  bool _dotsVisible = false;
   Timer? _hideToolbarTimer;
+  Timer? _hideDotsTimer;
+  Timer? _autoSwipeTimer;
+
+  int get _initialVirtualPage {
+    final real = _settings.clockFaceIndex.clamp(0, _pageCount - 1);
+    return _settings.infiniteScrollEnabled
+        ? (_infiniteMultiplier ~/ 2) * _pageCount + real
+        : real;
+  }
+
+  int _realIndex(int virtualIndex) => virtualIndex % _pageCount;
 
   @override
   void initState() {
@@ -62,13 +76,12 @@ class _StandbyScreenState extends State<StandbyScreen> {
         );
       },
     );
-    _pageController = PageController(
-      initialPage: _settings.clockFaceIndex.clamp(0, _pageCount - 1),
-    );
+    _pageController = PageController(initialPage: _initialVirtualPage);
     _displayController = DisplayModeController(
       enabled: _settings.adaptiveRefreshEnabled,
     );
     _displayController.applyInitialMode();
+    _syncAutoSwipeTimer();
     _enterStandbyMode();
     if (widget.initialSettings == null) {
       _loadSavedSettings();
@@ -79,8 +92,17 @@ class _StandbyScreenState extends State<StandbyScreen> {
     try {
       final loaded = await _preferences.load();
       if (!mounted) return;
-      final clampedPage = loaded.clockFaceIndex.clamp(0, _pageCount - 1);
+      final prevInfinite = _settings.infiniteScrollEnabled;
       setState(() => _settings = loaded);
+      if (prevInfinite != loaded.infiniteScrollEnabled) {
+        _rebuildPageController(loaded.clockFaceIndex);
+      } else if (_pageController.hasClients) {
+        final target = loaded.infiniteScrollEnabled
+            ? (_infiniteMultiplier ~/ 2) * _pageCount +
+                loaded.clockFaceIndex.clamp(0, _pageCount - 1)
+            : loaded.clockFaceIndex.clamp(0, _pageCount - 1);
+        _pageController.jumpToPage(target);
+      }
       _displayController.setEnabled(loaded.adaptiveRefreshEnabled);
       _pomodoroController.updateConfig(
         workMin: loaded.pomodoroWorkMin,
@@ -89,10 +111,48 @@ class _StandbyScreenState extends State<StandbyScreen> {
         dailyTarget: loaded.pomodoroDailyTarget,
         completedToday: loaded.pomodoroCompletedToday,
       );
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(clampedPage);
-      }
+      _syncAutoSwipeTimer();
     } catch (_) {}
+  }
+
+  void _rebuildPageController(int realIndex) {
+    final oldController = _pageController;
+    final clamped = realIndex.clamp(0, _pageCount - 1);
+    _pageController = PageController(
+      initialPage: _settings.infiniteScrollEnabled
+          ? (_infiniteMultiplier ~/ 2) * _pageCount + clamped
+          : clamped,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      oldController.dispose();
+    });
+  }
+
+  void _syncAutoSwipeTimer() {
+    _autoSwipeTimer?.cancel();
+    _autoSwipeTimer = null;
+    if (_settings.autoSwipeIntervalSec <= 0) return;
+
+    _autoSwipeTimer = Timer.periodic(
+      Duration(seconds: _settings.autoSwipeIntervalSec),
+      (_) {
+        if (!mounted || !_pageController.hasClients) return;
+        _displayController.boost();
+        if (_settings.infiniteScrollEnabled) {
+          _pageController.nextPage(
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOutCubic,
+          );
+        } else {
+          final next = (_settings.clockFaceIndex + 1) % _pageCount;
+          _pageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOutCubic,
+          );
+        }
+      },
+    );
   }
 
   Future<void> _enterStandbyMode() async {
@@ -116,8 +176,55 @@ class _StandbyScreenState extends State<StandbyScreen> {
     });
   }
 
+  void _showScrollDots({bool autoHide = true}) {
+    _hideDotsTimer?.cancel();
+    if (!_dotsVisible) {
+      setState(() => _dotsVisible = true);
+    }
+    if (autoHide) {
+      _hideDotsTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (!mounted) return;
+        setState(() => _dotsVisible = false);
+      });
+    }
+  }
+
+  void _animateToRealPage(int targetRealIndex) {
+    if (!_pageController.hasClients) return;
+    _displayController.boost();
+    _showScrollDots();
+    final clamped = targetRealIndex.clamp(0, _pageCount - 1);
+    if (_settings.infiniteScrollEnabled) {
+      final currentVirtual =
+          _pageController.page?.round() ?? _initialVirtualPage;
+      final currentReal = _realIndex(currentVirtual);
+      final delta = clamped - currentReal;
+      _pageController.animateToPage(
+        currentVirtual + delta,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _pageController.animateToPage(
+        clamped,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   Future<void> _onSettingsChanged(DockSettings updated) async {
+    final infiniteChanged =
+        updated.infiniteScrollEnabled != _settings.infiniteScrollEnabled;
+    final autoSwipeChanged =
+        updated.autoSwipeIntervalSec != _settings.autoSwipeIntervalSec;
     setState(() => _settings = updated);
+    if (infiniteChanged) {
+      _rebuildPageController(updated.clockFaceIndex);
+    }
+    if (autoSwipeChanged) {
+      _syncAutoSwipeTimer();
+    }
     _displayController.setEnabled(updated.adaptiveRefreshEnabled);
     _pomodoroController.updateConfig(
       workMin: updated.pomodoroWorkMin,
@@ -135,13 +242,16 @@ class _StandbyScreenState extends State<StandbyScreen> {
     _displayController.boost();
     _hideToolbarTimer?.cancel();
     setState(() => _toolbarVisible = false);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => SettingsSheet(
-        initialSettings: _settings,
-        onChanged: _onSettingsChanged,
+    final activeFaceIndex =
+        _settings.clockFaceIndex.clamp(0, ClockFaceRegistry.faces.length - 1);
+    final activeFaceId = ClockFaceRegistry.faces[activeFaceIndex].id;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CustomizationStudio(
+          initialSettings: _settings,
+          activeFaceId: activeFaceId,
+          onChanged: _onSettingsChanged,
+        ),
       ),
     );
   }
@@ -152,9 +262,56 @@ class _StandbyScreenState extends State<StandbyScreen> {
     _revealToolbar();
   }
 
+  Widget _buildPageContent(int realIndex, AmoledTheme theme) {
+    if (realIndex < ClockFaceRegistry.faces.length) {
+      final face = ClockFaceRegistry.faces[realIndex];
+      final faceTheme = _settings.resolveThemeForFace(face.id);
+      return Center(
+        child: FractionallySizedBox(
+          widthFactor: 0.72,
+          heightFactor: 0.72,
+          child: face.builder(
+            faceTheme,
+            _settings.is24Hour,
+            _settings.showSeconds,
+            weatherEnabled: _settings.weatherEnabled,
+            weatherCity: _settings.weatherCity,
+            tempUnit: _settings.tempUnit,
+          ),
+        ),
+      );
+    }
+    if (realIndex == _pomodoroPageIndex) {
+      return Center(
+        child: FractionallySizedBox(
+          widthFactor: 0.72,
+          heightFactor: 0.72,
+          child: PomodoroRing(
+            controller: _pomodoroController,
+            theme: theme,
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+      child: StandBySplitScreen(
+        theme: theme,
+        is24Hour: _settings.is24Hour,
+        showSeconds: _settings.showSeconds,
+        weatherEnabled: _settings.weatherEnabled,
+        weatherCity: _settings.weatherCity,
+        tempUnit: _settings.tempUnit,
+        pomodoroController: _pomodoroController,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _hideToolbarTimer?.cancel();
+    _hideDotsTimer?.cancel();
+    _autoSwipeTimer?.cancel();
     _pageController.dispose();
     _pomodoroController.dispose();
     _displayController.dispose();
@@ -165,6 +322,8 @@ class _StandbyScreenState extends State<StandbyScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = _settings.toTheme();
+    final itemCount =
+        _settings.infiniteScrollEnabled ? _pageCount * _infiniteMultiplier : _pageCount;
 
     return Scaffold(
       backgroundColor: AmoledTheme.canvasBlack,
@@ -176,181 +335,202 @@ class _StandbyScreenState extends State<StandbyScreen> {
           behavior: HitTestBehavior.opaque,
           onTap: _revealToolbar,
           child: SafeArea(
-          child: SizedBox.expand(
-            child: Stack(
-              children: [
-                OledBurnInGuard(
-                  enabled: _settings.burnInShiftEnabled,
-                  shiftInterval: Duration(seconds: _settings.burnInIntervalSec),
-                  child: Stack(
-                    children: [
-                      PageView(
-                        controller: _pageController,
-                        onPageChanged: (index) {
-                          _onSettingsChanged(
-                            _settings.copyWith(clockFaceIndex: index),
-                          );
-                        },
-                        children: [
-                          ...ClockFaceRegistry.faces.map(
-                            (face) => Center(
-                              child: FractionallySizedBox(
-                                widthFactor: 0.72,
-                                heightFactor: 0.72,
-                                child: face.builder(
-                                  theme,
-                                  _settings.is24Hour,
-                                  _settings.showSeconds,
-                                ),
-                              ),
+            child: SizedBox.expand(
+              child: Stack(
+                children: [
+                  OledBurnInGuard(
+                    enabled: _settings.burnInShiftEnabled,
+                    shiftInterval:
+                        Duration(seconds: _settings.burnInIntervalSec),
+                    child: Stack(
+                      children: [
+                        NotificationListener<ScrollNotification>(
+                          onNotification: (notification) {
+                            if (notification is ScrollStartNotification ||
+                                notification is ScrollUpdateNotification) {
+                              _displayController.boost();
+                              _showScrollDots(autoHide: false);
+                            } else if (notification is ScrollEndNotification) {
+                              _showScrollDots(autoHide: true);
+                            }
+                            return false;
+                          },
+                          child: PageView.builder(
+                            key: ValueKey<bool>(
+                              _settings.infiniteScrollEnabled,
                             ),
+                            controller: _pageController,
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: itemCount,
+                            onPageChanged: (virtualIndex) {
+                              final real = _realIndex(virtualIndex);
+                              _onSettingsChanged(
+                                _settings.copyWith(clockFaceIndex: real),
+                              );
+                            },
+                            itemBuilder: (context, index) {
+                              final real = _realIndex(index);
+                              final child = RepaintBoundary(
+                                child: _buildPageContent(real, theme),
+                              );
+                              return AnimatedBuilder(
+                                animation: _pageController,
+                                child: child,
+                                builder: (context, content) {
+                                  double page = _initialVirtualPage.toDouble();
+                                  if (_pageController.position.haveDimensions) {
+                                    page = _pageController.page ?? page;
+                                  }
+                                  final distance = (page - index).abs().clamp(
+                                        0.0,
+                                        1.0,
+                                      );
+                                  if (distance < 0.001) return content!;
+                                  final opacity = (1.0 - distance * 0.75).clamp(
+                                    0.0,
+                                    1.0,
+                                  );
+                                  final scale = 1.0 - (distance * 0.05);
+                                  return Transform.scale(
+                                    scale: scale,
+                                    child: FadeTransition(
+                                      opacity: AlwaysStoppedAnimation(opacity),
+                                      child: content,
+                                    ),
+                                  );
+                                },
+                              );
+                            },
                           ),
-                          Center(
-                            child: FractionallySizedBox(
-                              widthFactor: 0.72,
-                              heightFactor: 0.72,
-                              child: PomodoroRing(
-                                controller: _pomodoroController,
-                                theme: theme,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 28,
-                              vertical: 16,
-                            ),
-                            child: StandBySplitScreen(
-                              theme: theme,
-                              is24Hour: _settings.is24Hour,
-                              showSeconds: _settings.showSeconds,
-                              weatherEnabled: _settings.weatherEnabled,
-                              weatherCity: _settings.weatherCity,
-                              pomodoroController: _pomodoroController,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Positioned(
-                        bottom: 20,
-                        left: 24,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: List.generate(_pageCount, (index) {
-                            final active = _settings.clockFaceIndex == index;
-                            return Container(
-                              width: active ? 16 : 6,
-                              height: 6,
-                              margin: const EdgeInsets.only(right: 6),
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? theme.effectiveAccent
-                                    : theme.hairlineBorder,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            );
-                          }),
                         ),
-                      ),
-                      Positioned(
-                        bottom: 16,
-                        right: 24,
-                        child: BatteryPill(theme: theme),
-                      ),
-                    ],
+                        Positioned(
+                          bottom: 20,
+                          left: 24,
+                          child: AnimatedOpacity(
+                            key: const ValueKey<String>('page_dots_opacity'),
+                            opacity: _dotsVisible ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 280),
+                            child: IgnorePointer(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(_pageCount, (index) {
+                                  final active =
+                                      _settings.clockFaceIndex == index;
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeOut,
+                                    width: active ? 16 : 6,
+                                    height: 6,
+                                    margin: const EdgeInsets.only(right: 6),
+                                    decoration: BoxDecoration(
+                                      color: active
+                                          ? theme.effectiveAccent
+                                          : theme.hairlineBorder,
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  );
+                                }),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 16,
+                          right: 24,
+                          child: BatteryPill(theme: theme),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                OledBurnInGrid(enabled: _settings.burnInGridEnabled),
-                Positioned(
-                  top: 12,
-                  right: 20,
-                  child: AnimatedOpacity(
-                    opacity: _toolbarVisible ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 220),
-                    child: IgnorePointer(
-                      ignoring: !_toolbarVisible,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0A0A0A),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: theme.hairlineBorder),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Split-Screen StandBy',
-                              icon: Icon(
-                                Icons.view_column_outlined,
-                                color: _settings.clockFaceIndex ==
-                                        _splitScreenPageIndex
-                                    ? theme.effectiveAccent
-                                    : theme.subtleText,
-                                size: 20,
+                  OledBurnInGrid(enabled: _settings.burnInGridEnabled),
+                  Positioned(
+                    top: 12,
+                    right: 20,
+                    child: AnimatedOpacity(
+                      opacity: _toolbarVisible ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 220),
+                      child: IgnorePointer(
+                        ignoring: !_toolbarVisible,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0A0A0A),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: theme.hairlineBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Split-Screen StandBy',
+                                icon: Icon(
+                                  Icons.view_column_outlined,
+                                  color: _settings.clockFaceIndex ==
+                                          _splitScreenPageIndex
+                                      ? theme.effectiveAccent
+                                      : theme.subtleText,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  _animateToRealPage(_splitScreenPageIndex);
+                                  _revealToolbar();
+                                },
                               ),
-                              onPressed: () {
-                                _pageController.animateToPage(
-                                  _splitScreenPageIndex,
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOut,
-                                );
-                                _revealToolbar();
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Focus Timer',
-                              icon: Icon(
-                                Icons.timer_outlined,
-                                color: _settings.clockFaceIndex ==
-                                        _pomodoroPageIndex
-                                    ? theme.effectiveAccent
-                                    : theme.subtleText,
-                                size: 20,
+                              IconButton(
+                                tooltip: 'Focus Timer',
+                                icon: Icon(
+                                  Icons.timer_outlined,
+                                  color: _settings.clockFaceIndex ==
+                                          _pomodoroPageIndex
+                                      ? theme.effectiveAccent
+                                      : theme.subtleText,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  _animateToRealPage(_pomodoroPageIndex);
+                                  _revealToolbar();
+                                },
                               ),
-                              onPressed: () {
-                                _pageController.animateToPage(
-                                  _pomodoroPageIndex,
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOut,
-                                );
-                                _revealToolbar();
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Quick Dim',
-                              icon: Icon(
-                                _settings.dimOpacity <= 0.5
-                                    ? Icons.brightness_low_rounded
-                                    : Icons.brightness_high_rounded,
-                                color: theme.subtleText,
-                                size: 20,
+                              IconButton(
+                                tooltip: 'Quick Dim',
+                                icon: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Icon(
+                                    _settings.dimOpacity <= 0.5
+                                        ? Icons.brightness_low_rounded
+                                        : Icons.brightness_high_rounded,
+                                    key: ValueKey<bool>(
+                                      _settings.dimOpacity <= 0.5,
+                                    ),
+                                    color: theme.subtleText,
+                                    size: 20,
+                                  ),
+                                ),
+                                onPressed: _toggleQuickDim,
                               ),
-                              onPressed: _toggleQuickDim,
-                            ),
-                            IconButton(
-                              tooltip: 'Settings',
-                              icon: Icon(
-                                Icons.tune_rounded,
-                                color: theme.effectiveAccent,
-                                size: 20,
+                              IconButton(
+                                tooltip: 'Settings',
+                                icon: Icon(
+                                  Icons.tune_rounded,
+                                  color: theme.effectiveAccent,
+                                  size: 20,
+                                ),
+                                onPressed: _openSettingsSheet,
                               ),
-                              onPressed: _openSettingsSheet,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

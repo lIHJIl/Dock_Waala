@@ -29,12 +29,12 @@ Dock_Waala/
 ├── CONTEXT.md                   # This file (AI agent workspace guide)
 └── my-dock-app/                 # Clean-room Flutter implementation
     ├── android/                 # minSdk=29, MainActivity.kt (com.dockwaala/media + Window flags), MediaListenerService.kt
-    ├── assets/fonts/            # Bundled OFL .ttf fonts (JetBrainsMono, BebasNeue, Silkscreen)
+    ├── assets/fonts/            # Bundled OFL .ttf fonts (JetBrainsMono, BebasNeue, Silkscreen, SpaceGrotesk, Fraunces)
     ├── lib/
     │   ├── main.dart            # App entry -> StandbyScreen
     │   ├── core/                # display/, storage/dock_preferences.dart, theme/amoled_theme.dart, widgets/ (OledBurnInGuard & OledBurnInGrid)
-    │   └── features/            # battery/, clock/ (ClockFaceRegistry, ClockTickScheduler + 7 faces), media/, pomodoro/, settings/, standby/, weather/
-    ├── test/                    # Unit & widget tests (14 test suites, 17 tests)
+    │   └── features/            # battery/, clock/ (ClockFaceRegistry, ClockTickScheduler + 11 faces), media/, pomodoro/, settings/, standby/, weather/
+    ├── test/                    # Unit & widget tests (17 test suites, 27 tests)
     └── pubspec.yaml             # material_ui, wakelock_plus, battery_plus, intl, shared_preferences, http
 ```
 
@@ -59,6 +59,7 @@ If a fresh shell session does not have these on `PATH`, prepend them explicitly:
 3. **PowerShell `sdkmanager` Semicolons:** If invoking `sdkmanager.bat` from PowerShell, wrap it in `cmd /c` so package IDs containing `;` (e.g., `"platforms;android-36"`) are not split.
 4. **Adaptive Refresh & Idle Ticking:** Clock faces use `ClockTickScheduler` (minute-aligned when `showSeconds == false` so LTPO/AMOLED screens settle cleanly with zero redraws for ~59.9s). `DisplayModeController` boosts to `'high'` on touch for 3s and returns to `'auto'` (`preferredDisplayModeId = 0`).
 5. **Debug Builds by Default:** Run `flutter build apk --debug` during iteration unless a release build is explicitly requested.
+6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = chapter number (`2` = Project Reincarnation), `z` = completed phase (`r3`). Current display version: **`0.2.r3`** (`pubspec.yaml` uses numeric SemVer `0.2.3+4` for Gradle compatibility). Update after every phase.
 
 ---
 
@@ -79,3 +80,10 @@ flutter build apk --debug
 * **Phase 4 (Complete):** `ClockFaceRegistry` + 5 new AMOLED-safe faces (`BoldCondensedClock`, `PixelMatrixClock`, `AnalogDialClock`, `MaterialExpressiveClock`, `LiquidGlassClock`).
 * **Phase 5 (Complete):** Pomodoro focus timer (`PomodoroController` state machine + `PomodoroRing` `CustomPainter` + daily session rollover + `SettingsSheet` focus duration).
 * **Phase 6 (Complete):** `StandBySplitScreen` 2-column widget stage (9 swipeable pages total in `StandbyScreen`: 7 clock faces + Pomodoro + Split-Screen), `OledBurnInGrid`, opt-in `MediaSessionManager` media controls (`MediaListenerService.kt`), and opt-in Open-Meteo `WeatherService` & `WeatherWidgetCard` (city-name geocoding, no location permission).
+* **Project Reincarnation (`0.2.r3`):**
+  * **Phase R1 (Complete):** Fade + scale swipe transitions, scroll-only page dots (auto-hide after `1.5s`), infinite scrolling, and page auto-swipe (`Off` / `30s` / `1m` / `5m`).
+  * **Phase R2 (Complete):** Full-screen landscape `CustomizationStudio` with live mini preview + in-studio face switcher (Prev/Next chevrons & face chips), dual-tone `AmoledTheme`, categorized palettes (`Soft`, `Pastels`, `Saturated`, `Neon` + `Randomise` + `Refresh daily`), 5 offline OFL fonts, per-face `FaceOverride` (colors/font/alignment), and `°C / °F` toggle.
+  * **Phase R2.1 (Complete):** `RepaintBoundary` caching on `OledBurnInGrid` & `PageView` children + GPU-composited `FadeTransition` for smooth swipe scrolling.
+  * **Phase R2.2 (Complete):** `OledBurnInGrid` converted to a cached `4×4` `ui.ImageShader` tile (`TileMode.repeated`), cutting ~1,200 `drawLine` calls down to 1 `drawRect`.
+  * **Phase R3 (Complete):** 4 screenshot-inspired faces added to `ClockFaceRegistry` (`11` total): `YearInPixelsClock`, `RomanAnalogClock` (with Roman year), `TiltedBoldClock`, and `WeatherDashboardFace` (Moon Phase + Sunrise/Sunset arc + extended Open-Meteo metrics).
+  * **Phase R4–R5 (Planned):** Performance Stats HUD and Pac-Man animated clock face.

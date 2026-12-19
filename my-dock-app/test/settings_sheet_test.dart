@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Tap reveals toolbar and opens SettingsSheet to toggle 24h mode',
+  testWidgets(
+      'Tap reveals toolbar and opens CustomizationStudio to toggle 24h mode',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(800, 360);
@@ -27,10 +28,10 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dock Waala Settings'), findsOneWidget);
-    expect(find.text('24-Hour Format'), findsOneWidget);
+    expect(find.text('Display'), findsOneWidget);
+    expect(find.text('24-hour format'), findsOneWidget);
 
-    await tester.tap(find.text('24-Hour Format'));
+    await tester.tap(find.text('24-hour format'));
     await tester.pumpAndSettle();
 
     final prefs = DockPreferences();

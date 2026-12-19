@@ -14,6 +14,7 @@ class StandBySplitScreen extends StatelessWidget {
   final bool showSeconds;
   final bool weatherEnabled;
   final String weatherCity;
+  final String tempUnit;
   final PomodoroController pomodoroController;
   final MediaControllerBridge? mediaBridge;
   final WeatherService? weatherService;
@@ -26,6 +27,7 @@ class StandBySplitScreen extends StatelessWidget {
     required this.showSeconds,
     required this.weatherEnabled,
     required this.weatherCity,
+    this.tempUnit = 'C',
     required this.pomodoroController,
     this.mediaBridge,
     this.weatherService,
@@ -65,6 +67,7 @@ class StandBySplitScreen extends StatelessWidget {
                     theme: theme,
                     enabled: weatherEnabled,
                     city: weatherCity,
+                    tempUnit: tempUnit,
                     service: weatherService,
                   ),
                   const SizedBox(height: 12),

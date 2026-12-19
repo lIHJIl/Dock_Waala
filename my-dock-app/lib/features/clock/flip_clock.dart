@@ -72,6 +72,7 @@ class _FlipClockState extends State<FlipClock> {
       fit: BoxFit.contain,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: widget.theme.crossAxisAlignment,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -81,17 +82,20 @@ class _FlipClockState extends State<FlipClock> {
                 value: hourStr,
                 theme: widget.theme,
                 badge: amPm,
+                textColor: widget.theme.effectivePrimary,
               ),
               const SizedBox(width: 16),
               FlipPanel(
                 value: minStr,
                 theme: widget.theme,
+                textColor: widget.theme.effectiveSecondary,
               ),
               if (widget.showSeconds) ...[
                 const SizedBox(width: 16),
                 FlipPanel(
                   value: secStr,
                   theme: widget.theme,
+                  textColor: widget.theme.effectiveSecondary,
                   width: 108,
                   height: 124,
                   fontSize: 78,
@@ -120,6 +124,7 @@ class FlipPanel extends StatefulWidget {
   final String value;
   final AmoledTheme theme;
   final String? badge;
+  final Color? textColor;
   final double width;
   final double height;
   final double fontSize;
@@ -129,6 +134,7 @@ class FlipPanel extends StatefulWidget {
     required this.value,
     required this.theme,
     this.badge,
+    this.textColor,
     this.width = 160,
     this.height = 176,
     this.fontSize = 122,
@@ -191,8 +197,8 @@ class _FlipPanelState extends State<FlipPanel>
           child: Text(
             text,
             style: TextStyle(
-              fontFamily: 'BebasNeue',
-              color: widget.theme.effectiveAccent,
+              fontFamily: widget.theme.fontFamily ?? 'BebasNeue',
+              color: widget.textColor ?? widget.theme.effectivePrimary,
               fontSize: widget.fontSize,
               height: 1.0,
               letterSpacing: 2.0,

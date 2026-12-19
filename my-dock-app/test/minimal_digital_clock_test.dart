@@ -26,7 +26,8 @@ void main() {
       ),
     );
 
-    expect(find.text('6:05'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text(':05'), findsOneWidget);
     expect(find.text('PM'), findsOneWidget);
     expect(find.text('THU, DEC 17'), findsOneWidget);
 
@@ -45,7 +46,8 @@ void main() {
       ),
     );
 
-    expect(find.text('18:05'), findsOneWidget);
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text(':05'), findsOneWidget);
     expect(find.text('PM'), findsNothing);
   });
 }

@@ -66,6 +66,7 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
     final minStr = _now.minute.toString().padLeft(2, '0');
     final secStr = _now.second.toString().padLeft(2, '0');
     final dateStr = DateFormat('EEE, MMM d').format(_now);
+    final family = widget.theme.fontFamily ?? 'JetBrainsMono';
 
     return FittedBox(
       fit: BoxFit.contain,
@@ -75,18 +76,18 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
             decoration: BoxDecoration(
-              color: widget.theme.effectiveAccent.withValues(alpha: 0.08),
+              color: widget.theme.effectivePrimary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(36),
               border: Border.all(
-                color: widget.theme.effectiveAccent.withValues(alpha: 0.35),
+                color: widget.theme.effectivePrimary.withValues(alpha: 0.35),
                 width: 1.5,
               ),
             ),
             child: Text(
               hourStr,
               style: TextStyle(
-                fontFamily: 'JetBrainsMono',
-                color: widget.theme.effectiveAccent,
+                fontFamily: family,
+                color: widget.theme.effectivePrimary,
                 fontSize: 108,
                 fontWeight: FontWeight.w700,
                 height: 1.0,
@@ -97,18 +98,18 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
             decoration: BoxDecoration(
-              color: const Color(0xFF0A0A0A),
+              color: widget.theme.effectiveSecondary.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(36),
               border: Border.all(
-                color: widget.theme.hairlineBorder,
+                color: widget.theme.effectiveSecondary.withValues(alpha: 0.30),
                 width: 1.5,
               ),
             ),
             child: Text(
               minStr,
               style: TextStyle(
-                fontFamily: 'JetBrainsMono',
-                color: widget.theme.effectiveAccent,
+                fontFamily: family,
+                color: widget.theme.effectiveSecondary,
                 fontSize: 108,
                 fontWeight: FontWeight.w400,
                 height: 1.0,
@@ -118,20 +119,21 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
           const SizedBox(width: 20),
           Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: widget.theme.crossAxisAlignment,
             children: [
               if (!widget.is24Hour)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
-                    color: widget.theme.effectiveAccent.withValues(alpha: 0.14),
+                    color: widget.theme.effectiveSecondary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
                     DateFormat('a').format(_now),
                     style: TextStyle(
-                      color: widget.theme.effectiveAccent,
+                      fontFamily: family,
+                      color: widget.theme.effectiveSecondary,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -142,7 +144,7 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
                 Text(
                   secStr,
                   style: TextStyle(
-                    fontFamily: 'JetBrainsMono',
+                    fontFamily: family,
                     color: widget.theme.subtleText,
                     fontSize: 28,
                   ),
@@ -151,7 +153,9 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
               const SizedBox(height: 10),
               Text(
                 dateStr,
+                textAlign: widget.theme.textAlign,
                 style: TextStyle(
+                  fontFamily: widget.theme.fontFamily,
                   color: widget.theme.subtleText,
                   fontSize: 16,
                   fontWeight: FontWeight.w500,

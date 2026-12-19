@@ -58,27 +58,44 @@ class _BoldCondensedClockState extends State<BoldCondensedClock> {
 
   @override
   Widget build(BuildContext context) {
-    final pattern = widget.is24Hour
-        ? (widget.showSeconds ? 'HH:mm:ss' : 'HH:mm')
-        : (widget.showSeconds ? 'h:mm:ss' : 'h:mm');
-    final timeStr = DateFormat(pattern).format(_now);
+    final hourVal = widget.is24Hour
+        ? _now.hour
+        : (_now.hour % 12 == 0 ? 12 : _now.hour % 12);
+    final hourStr = widget.is24Hour
+        ? hourVal.toString().padLeft(2, '0')
+        : hourVal.toString();
+    final minStr = _now.minute.toString().padLeft(2, '0');
+    final secStr = _now.second.toString().padLeft(2, '0');
     final amPm = widget.is24Hour ? null : DateFormat('a').format(_now);
     final dateStr = DateFormat('EEEE, MMM d').format(_now).toUpperCase();
+    final family = widget.theme.fontFamily ?? 'BebasNeue';
 
     return FittedBox(
       fit: BoxFit.contain,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: widget.theme.crossAxisAlignment,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                timeStr,
+                hourStr,
                 style: TextStyle(
-                  fontFamily: 'BebasNeue',
-                  color: widget.theme.effectiveAccent,
+                  fontFamily: family,
+                  color: widget.theme.effectivePrimary,
+                  fontSize: 184,
+                  height: 0.9,
+                  letterSpacing: 4.0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                ':$minStr${widget.showSeconds ? ':$secStr' : ''}',
+                style: TextStyle(
+                  fontFamily: family,
+                  color: widget.theme.effectiveSecondary,
                   fontSize: 184,
                   height: 0.9,
                   letterSpacing: 4.0,
@@ -92,7 +109,7 @@ class _BoldCondensedClockState extends State<BoldCondensedClock> {
                   child: Text(
                     amPm,
                     style: TextStyle(
-                      fontFamily: 'BebasNeue',
+                      fontFamily: family,
                       color: widget.theme.subtleText,
                       fontSize: 38,
                       letterSpacing: 2.0,
@@ -105,7 +122,9 @@ class _BoldCondensedClockState extends State<BoldCondensedClock> {
           const SizedBox(height: 10),
           Text(
             dateStr,
+            textAlign: widget.theme.textAlign,
             style: TextStyle(
+              fontFamily: widget.theme.fontFamily,
               color: widget.theme.subtleText,
               fontSize: 16,
               fontWeight: FontWeight.w500,

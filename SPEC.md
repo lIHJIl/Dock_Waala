@@ -1,6 +1,7 @@
 # Clean-Room Functional Specification (`SPEC.md`)
 
 **Target Stack:** Flutter (Android 10+ / API 29+)  
+**Current Version:** `0.2.r3` (`pubspec.yaml`: `0.2.3+4`)  
 **Reference Studied:** Focus Dock (`com.rishukumarcodes.Standbyclock`, v5.2.5)
 
 > **Clean-Room Policy:** This specification documents the *functional mechanics* observed in the decompiled reference APK (`decompiled/`). Zero proprietary code, branding, fonts, images, ads, analytics, or billing SDKs are carried over.
@@ -48,7 +49,7 @@
   * Wrap the entire standby clock/widget stage in an animated offset container.
   * Every `N` seconds (default **60 seconds**, configurable), compute a subtle bounded `(dx, dy)` offset within `[-12dp, +12dp]` so pixels never stay static on the same subpixel row/column.
   * Animate the shift smoothly (`1000ms`–`1500ms` `Curves.easeInOut`) so it is imperceptible to the eye while protecting the AMOLED panel.
-* **Subtle Burn-In Grid (`OledBurnInGrid`):** Optional true-black **1-physical-pixel** micro-grid overlay spaced every **4 physical pixels** (scaled by `devicePixelRatio`, `oled_grid_enabled`, default `true`), flipping phase by 2px every 60 seconds.
+* **Subtle Burn-In Grid (`OledBurnInGrid`):** Optional true-black **1-physical-pixel** micro-grid overlay spaced every **4 physical pixels** (scaled by `devicePixelRatio`, `oled_grid_enabled`, default `true`), rendered via a cached `ui.ImageShader` tile (`TileMode.repeated`) and flipping phase by 2px every 60 seconds.
 * **Night/Dim Mode:** Global opacity slider (`dimOpacity` clamped to `0.25–1.0`) in `SettingsSheet` to lower text/accent brightness in dark rooms.
 
 ### 3.2 Clock & Date Engine
@@ -56,7 +57,7 @@
 * **Scaling:** All 7 clock faces and `PomodoroRing` use `FittedBox(BoxFit.contain)` inside `FractionallySizedBox(widthFactor: 0.72, heightFactor: 0.72)` for balanced ~72% landscape fill across screen sizes.
 * **Adaptive Refresh Rate (`DisplayModeController`):** Requests max supported Hz (`"high"`) on touch/interaction for 3 seconds, then returns control to Android OS (`"auto"`, `preferredDisplayModeId = 0`).
 * **Supported Formats:** 12-hour (with optional AM/PM) and 24-hour toggle, optional seconds display, and date string (`EEE, MMM d` or customizable).
-* **Clock Faces (`ClockFaceRegistry` — 7 AMOLED Faces):**
+* **Clock Faces (`ClockFaceRegistry` — 11 AMOLED Faces):**
   1. **Minimal Digital** (`MinimalDigitalClock`)
   2. **Retro Flip** (`FlipClock`)
   3. **Bold Condensed** (`BoldCondensedClock` — `BebasNeue`)
@@ -64,6 +65,10 @@
   5. **Analog Dial** (`AnalogDialClock` — `CustomPainter`)
   6. **Material 3** (`MaterialExpressiveClock`)
   7. **Liquid Glass** (`LiquidGlassClock`)
+  8. **Year in Pixels** (`YearInPixelsClock` — 365/366-dot matrix + Year/Month rings)
+  9. **Roman Analog** (`RomanAnalogClock` — `XII/III/VI/IX`, Crimson second hand, Roman year)
+  10. **Tilted Bold** (`TiltedBoldClock` — overlapping rotated numerals)
+  11. **Sun & Weather** (`WeatherDashboardFace` — Moon phase + Sunrise/Sunset arc + Open-Meteo metrics)
 ### 3.3 Battery & Charging Indicator
 * **Data Source:** `battery_plus` listening to battery level (`0–100%`) and charging state (`charging`, `full`, `discharging`).
 * **UI:** Compact, low-footprint indicator pill (icon + percentage + charging bolt when plugged in) that shifts along with the burn-in wrapper.

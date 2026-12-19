@@ -58,17 +58,23 @@ class _PixelMatrixClockState extends State<PixelMatrixClock> {
 
   @override
   Widget build(BuildContext context) {
-    final pattern = widget.is24Hour
-        ? (widget.showSeconds ? 'HH:mm:ss' : 'HH:mm')
-        : (widget.showSeconds ? 'h:mm:ss' : 'h:mm');
-    final timeStr = DateFormat(pattern).format(_now);
+    final hourVal = widget.is24Hour
+        ? _now.hour
+        : (_now.hour % 12 == 0 ? 12 : _now.hour % 12);
+    final hourStr = widget.is24Hour
+        ? hourVal.toString().padLeft(2, '0')
+        : hourVal.toString();
+    final minStr = _now.minute.toString().padLeft(2, '0');
+    final secStr = _now.second.toString().padLeft(2, '0');
     final amPm = widget.is24Hour ? null : DateFormat('a').format(_now);
     final dateStr = DateFormat('EEE MMM d').format(_now).toUpperCase();
+    final family = widget.theme.fontFamily ?? 'Silkscreen';
 
     return FittedBox(
       fit: BoxFit.contain,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: widget.theme.crossAxisAlignment,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
@@ -86,10 +92,21 @@ class _PixelMatrixClockState extends State<PixelMatrixClock> {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  timeStr,
+                  hourStr,
                   style: TextStyle(
-                    fontFamily: 'Silkscreen',
-                    color: widget.theme.effectiveAccent,
+                    fontFamily: family,
+                    color: widget.theme.effectivePrimary,
+                    fontSize: 84,
+                    height: 1.0,
+                    letterSpacing: 2.0,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  ':$minStr${widget.showSeconds ? ':$secStr' : ''}',
+                  style: TextStyle(
+                    fontFamily: family,
+                    color: widget.theme.effectiveSecondary,
                     fontSize: 84,
                     height: 1.0,
                     letterSpacing: 2.0,
@@ -101,7 +118,7 @@ class _PixelMatrixClockState extends State<PixelMatrixClock> {
                   Text(
                     amPm,
                     style: TextStyle(
-                      fontFamily: 'Silkscreen',
+                      fontFamily: family,
                       color: widget.theme.subtleText,
                       fontSize: 22,
                     ),
@@ -113,8 +130,9 @@ class _PixelMatrixClockState extends State<PixelMatrixClock> {
           const SizedBox(height: 14),
           Text(
             dateStr,
+            textAlign: widget.theme.textAlign,
             style: TextStyle(
-              fontFamily: 'Silkscreen',
+              fontFamily: family,
               color: widget.theme.subtleText,
               fontSize: 16,
               letterSpacing: 2.0,

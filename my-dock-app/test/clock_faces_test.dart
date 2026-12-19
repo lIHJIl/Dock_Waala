@@ -9,13 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('All 7 ClockFaceRegistry faces render cleanly in landscape',
+  testWidgets('All 11 ClockFaceRegistry faces render cleanly in landscape',
       (tester) async {
     tester.view.physicalSize = const Size(800, 360);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    expect(ClockFaceRegistry.faces.length, 7);
+    expect(ClockFaceRegistry.faces.length, 11);
 
     final fixedTime = DateTime(2026, 12, 17, 19, 25, 42);
     const theme = AmoledTheme();
@@ -61,6 +61,7 @@ void main() {
       await tester.pump();
     }
 
-    expect(find.text('19:25'), findsOneWidget);
+    expect(find.text('19'), findsOneWidget);
+    expect(find.text(':25'), findsOneWidget);
   });
 }

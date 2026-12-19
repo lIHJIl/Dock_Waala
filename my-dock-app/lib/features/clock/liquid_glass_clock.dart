@@ -58,10 +58,14 @@ class _LiquidGlassClockState extends State<LiquidGlassClock> {
 
   @override
   Widget build(BuildContext context) {
-    final pattern = widget.is24Hour
-        ? (widget.showSeconds ? 'HH:mm:ss' : 'HH:mm')
-        : (widget.showSeconds ? 'h:mm:ss' : 'h:mm');
-    final timeStr = DateFormat(pattern).format(_now);
+    final hourVal = widget.is24Hour
+        ? _now.hour
+        : (_now.hour % 12 == 0 ? 12 : _now.hour % 12);
+    final hourStr = widget.is24Hour
+        ? hourVal.toString().padLeft(2, '0')
+        : hourVal.toString();
+    final minStr = _now.minute.toString().padLeft(2, '0');
+    final secStr = _now.second.toString().padLeft(2, '0');
     final amPm = widget.is24Hour ? null : DateFormat('a').format(_now);
     final dateStr = DateFormat('EEEE, MMMM d').format(_now);
 
@@ -75,22 +79,25 @@ class _LiquidGlassClockState extends State<LiquidGlassClock> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              widget.theme.effectiveAccent.withValues(alpha: 0.12),
+              widget.theme.effectivePrimary.withValues(alpha: 0.12),
               const Color(0xFF070707),
-              widget.theme.effectiveAccent.withValues(alpha: 0.04),
+              widget.theme.effectiveSecondary.withValues(alpha: 0.08),
             ],
           ),
           border: Border.all(
-            color: widget.theme.effectiveAccent.withValues(alpha: 0.30),
+            color: widget.theme.effectivePrimary.withValues(alpha: 0.30),
             width: 1.2,
           ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: widget.theme.crossAxisAlignment,
           children: [
             Text(
               dateStr,
+              textAlign: widget.theme.textAlign,
               style: TextStyle(
+                fontFamily: widget.theme.fontFamily,
                 color: widget.theme.subtleText,
                 fontSize: 18,
                 fontWeight: FontWeight.w500,
@@ -104,9 +111,22 @@ class _LiquidGlassClockState extends State<LiquidGlassClock> {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  timeStr,
+                  hourStr,
                   style: TextStyle(
-                    color: widget.theme.effectiveAccent,
+                    fontFamily: widget.theme.fontFamily,
+                    color: widget.theme.effectivePrimary,
+                    fontSize: 120,
+                    fontWeight: FontWeight.w300,
+                    letterSpacing: -2.5,
+                    height: 1.0,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  ':$minStr${widget.showSeconds ? ':$secStr' : ''}',
+                  style: TextStyle(
+                    fontFamily: widget.theme.fontFamily,
+                    color: widget.theme.effectiveSecondary,
                     fontSize: 120,
                     fontWeight: FontWeight.w300,
                     letterSpacing: -2.5,
@@ -119,6 +139,7 @@ class _LiquidGlassClockState extends State<LiquidGlassClock> {
                   Text(
                     amPm,
                     style: TextStyle(
+                      fontFamily: widget.theme.fontFamily,
                       color: widget.theme.subtleText,
                       fontSize: 24,
                       fontWeight: FontWeight.w500,

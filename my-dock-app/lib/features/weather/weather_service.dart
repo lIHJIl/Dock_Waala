@@ -5,11 +5,21 @@ class WeatherSnapshot {
   final String city;
   final double temperatureC;
   final int weatherCode;
+  final int? humidity;
+  final double? windSpeedKmh;
+  final double? pressureHpa;
+  final DateTime? sunrise;
+  final DateTime? sunset;
 
   const WeatherSnapshot({
     required this.city,
     required this.temperatureC,
     required this.weatherCode,
+    this.humidity,
+    this.windSpeedKmh,
+    this.pressureHpa,
+    this.sunrise,
+    this.sunset,
   });
 
   String get conditionLabel {
@@ -56,7 +66,10 @@ class WeatherService {
       {
         'latitude': lat.toString(),
         'longitude': lon.toString(),
-        'current': 'temperature_2m,weather_code',
+        'current':
+            'temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,surface_pressure',
+        'daily': 'sunrise,sunset',
+        'timezone': 'auto',
       },
     );
     final forecastRes = await _client.get(forecastUri);
@@ -66,10 +79,29 @@ class WeatherService {
     final current = forecastJson['current'] as Map<String, dynamic>?;
     if (current == null) return null;
 
+    final daily = forecastJson['daily'] as Map<String, dynamic>?;
+    DateTime? sunrise;
+    DateTime? sunset;
+    if (daily != null) {
+      final sunriseList = daily['sunrise'] as List<dynamic>?;
+      final sunsetList = daily['sunset'] as List<dynamic>?;
+      if (sunriseList != null && sunriseList.isNotEmpty) {
+        sunrise = DateTime.tryParse(sunriseList.first.toString());
+      }
+      if (sunsetList != null && sunsetList.isNotEmpty) {
+        sunset = DateTime.tryParse(sunsetList.first.toString());
+      }
+    }
+
     return WeatherSnapshot(
       city: resolvedName,
       temperatureC: (current['temperature_2m'] as num).toDouble(),
       weatherCode: (current['weather_code'] as num).toInt(),
+      humidity: (current['relative_humidity_2m'] as num?)?.round(),
+      windSpeedKmh: (current['wind_speed_10m'] as num?)?.toDouble(),
+      pressureHpa: (current['surface_pressure'] as num?)?.toDouble(),
+      sunrise: sunrise,
+      sunset: sunset,
     );
   }
 }

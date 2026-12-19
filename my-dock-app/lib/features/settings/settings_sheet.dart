@@ -165,6 +165,44 @@ class _SettingsSheetState extends State<SettingsSheet> {
               onChanged: (v) =>
                   _update(_settings.copyWith(adaptiveRefreshEnabled: v)),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Infinite Page Scrolling'),
+              subtitle: Text(
+                'Wrap seamlessly from the last face back to the first',
+                style: TextStyle(color: theme.subtleText, fontSize: 12),
+              ),
+              value: _settings.infiniteScrollEnabled,
+              activeThumbColor: theme.effectiveAccent,
+              onChanged: (v) =>
+                  _update(_settings.copyWith(infiniteScrollEnabled: v)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Page Auto-Swipe',
+              style: TextStyle(color: theme.subtleText, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: const [
+                (0, 'Off'),
+                (30, '30s'),
+                (60, '1m'),
+                (300, '5m'),
+              ].map((entry) {
+                final (sec, label) = entry;
+                final selected = _settings.autoSwipeIntervalSec == sec;
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: selected,
+                  backgroundColor: AmoledTheme.canvasBlack,
+                  onSelected: (_) =>
+                      _update(_settings.copyWith(autoSwipeIntervalSec: sec)),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Text(
