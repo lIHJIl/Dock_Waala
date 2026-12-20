@@ -34,7 +34,7 @@ Dock_Waala/
     │   ├── main.dart            # App entry -> StandbyScreen
     │   ├── core/                # display/, storage/dock_preferences.dart, theme/amoled_theme.dart, widgets/ (OledBurnInGuard & OledBurnInGrid)
     │   └── features/            # battery/, clock/ (ClockFaceRegistry, ClockTickScheduler + 12 clock faces), media/, pomodoro/, settings/, standby/, stats/ (PerformanceStatsFace), weather/
-    ├── test/                    # Unit & widget tests (19 test suites, 33 tests)
+    ├── test/                    # Unit & widget tests (20 test suites, 40 tests)
     └── pubspec.yaml             # material_ui, wakelock_plus, battery_plus, intl, shared_preferences, http
 ```
 
@@ -59,8 +59,9 @@ If a fresh shell session does not have these on `PATH`, prepend them explicitly:
 3. **PowerShell `sdkmanager` Semicolons:** If invoking `sdkmanager.bat` from PowerShell, wrap it in `cmd /c` so package IDs containing `;` (e.g., `"platforms;android-36"`) are not split.
 4. **Adaptive Refresh & Idle Ticking:** Clock faces use `ClockTickScheduler` (minute-aligned when `showSeconds == false` so LTPO/AMOLED screens settle cleanly with zero redraws for ~59.9s). `DisplayModeController` boosts to `'high'` on touch for 3s and returns to `'auto'` (`preferredDisplayModeId = 0`).
 5. **Debug Builds by Default:** Run `flutter build apk --debug` during iteration unless a release build is explicitly requested.
-6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = chapter number (`2` = Project Reincarnation), `z` = completed phase (`r5`). Current display version: **`0.2.r5`** (`pubspec.yaml` uses numeric SemVer `0.2.5+8` for Gradle compatibility). Update after every phase.
+6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = feature chapter (`3` = Android-Style Home Pages), `z` = completed phase (`4`). Current display version: **`0.3.4`** (`pubspec.yaml` uses numeric SemVer `0.3.4+10` for Gradle compatibility). Update after every phase.
 7. **Visual Design Preview First:** For any new clock face, theme, or UI design, always render an inline HTML visual preview (`generative_ui` / `<agent-embed>`) and iterate on it until the user is satisfied before writing Flutter code.
+8. **Feature-Focused Multi-Phased Versions:** From Chapter 3 onward, each version focuses on a single feature, implemented across multiple small phases (Design Preview → Core/Data → UI/Motion → Polish & Tests) for quality.
 
 ---
 
@@ -81,6 +82,11 @@ flutter build apk --debug
 * **Phase 4 (Complete):** `ClockFaceRegistry` + 5 new AMOLED-safe faces (`BoldCondensedClock`, `PixelMatrixClock`, `AnalogDialClock`, `MaterialExpressiveClock`, `LiquidGlassClock`).
 * **Phase 5 (Complete):** Pomodoro focus timer (`PomodoroController` state machine + `PomodoroRing` `CustomPainter` + daily session rollover + `SettingsSheet` focus duration).
 * **Phase 6 (Complete):** `StandBySplitScreen` 2-column widget stage (9 swipeable pages total in `StandbyScreen`: 7 clock faces + Pomodoro + Split-Screen), `OledBurnInGrid`, opt-in `MediaSessionManager` media controls (`MediaListenerService.kt`), and opt-in Open-Meteo `WeatherService` & `WeatherWidgetCard` (city-name geocoding, no location permission).
+* **v0.3 — Android-Style Home Pages (`0.3.4`):**
+  * **Phase 0.3.1 (Complete):** Added `HomePageRegistry` (`clock_face_registry.dart`) and `homePageIds` persistence (`dock_preferences.dart`) supporting custom page count (`>= 1`), order, and tool pages (`focus_timer`, `standby_split`).
+  * **Phase 0.3.2 (Complete):** Built `HomePagesEditor` (`home_pages_editor.dart`) in `CustomizationStudio` (`StudioTab.pages`) with add/remove/reorder page cards, long-press tactile lift, and swipeable 3-column Visual Grid Picker (`_FaceGridPickerDialog`) with static `RepaintBoundary` live mini previews.
+  * **Phase 0.3.3 (Complete):** Wired `StandbyScreen` dynamically to `homePageIds` with `PageController` rebuild on page-count changes, 1-page safety guards, and long-press Home shortcut to `StudioTab.pages`.
+  * **Phase 0.3.4 (Complete):** Hid redundant left preview pane on `StudioTab.pages` for full-width layout and replaced `<`/`>` arrows with a 6-dot drag handle (`ReorderableListView.builder` + `ReorderableDragStartListener`) for free horizontal drag-to-reorder.
 * **Project Reincarnation (`0.2.r5`):**
   * **Phase R1 (Complete):** Fade + scale swipe transitions, scroll-only page dots (auto-hide after `1.5s`), infinite scrolling, and page auto-swipe (`Off` / `30s` / `1m` / `5m`).
   * **Phase R2 (Complete):** Full-screen landscape `CustomizationStudio` with live mini preview + in-studio face switcher (Prev/Next chevrons & face chips), dual-tone `AmoledTheme`, categorized palettes (`Soft`, `Pastels`, `Saturated`, `Neon` + `Randomise` + `Refresh daily`), 5 offline OFL fonts, per-face `FaceOverride` (colors/font/alignment), and `°C / °F` toggle.

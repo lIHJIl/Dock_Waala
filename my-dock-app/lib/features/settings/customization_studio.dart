@@ -3,8 +3,9 @@ import '../../core/storage/dock_preferences.dart';
 import '../../core/theme/amoled_theme.dart';
 import '../clock/clock_face_registry.dart';
 import '../media/media_controller.dart';
+import 'home_pages_editor.dart';
 
-enum _StudioTab { display, color, face, weather, system }
+enum StudioTab { display, color, face, pages, weather, system }
 
 /// Full-screen landscape Customization Studio with left icon rail, live mini
 /// clock preview, and scrollable options pane.
@@ -12,12 +13,16 @@ class CustomizationStudio extends StatefulWidget {
   final DockSettings initialSettings;
   final String activeFaceId;
   final ValueChanged<DockSettings> onChanged;
+  final StudioTab initialTab;
+  final VoidCallback? onAnimate;
 
   const CustomizationStudio({
     super.key,
     required this.initialSettings,
     required this.activeFaceId,
     required this.onChanged,
+    this.initialTab = StudioTab.display,
+    this.onAnimate,
   });
 
   @override
@@ -27,7 +32,7 @@ class CustomizationStudio extends StatefulWidget {
 class _CustomizationStudioState extends State<CustomizationStudio> {
   late DockSettings _settings;
   late String _activeFaceId;
-  _StudioTab _tab = _StudioTab.display;
+  late StudioTab _tab;
   bool _editingSecondary = false;
 
   @override
@@ -35,6 +40,7 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
     super.initState();
     _settings = widget.initialSettings;
     _activeFaceId = widget.activeFaceId;
+    _tab = widget.initialTab;
   }
 
   void _update(DockSettings next) {
@@ -67,7 +73,7 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
 
   void _applyPaletteColor(Color color) {
     final hex = AmoledTheme.colorToHex(color);
-    if (_tab == _StudioTab.face && _activeOverride.enabled) {
+    if (_tab == StudioTab.face && _activeOverride.enabled) {
       _updateActiveOverride(
         _editingSecondary
             ? _activeOverride.copyWith(secondaryHex: hex)
@@ -113,11 +119,13 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
           children: [
             _buildRail(globalTheme),
             Container(width: 1, color: Colors.white.withValues(alpha: 0.12)),
-            Expanded(
-              flex: 4,
-              child: _buildPreviewPane(previewTheme, globalTheme),
-            ),
-            Container(width: 1, color: Colors.white.withValues(alpha: 0.12)),
+            if (_tab != StudioTab.pages) ...[
+              Expanded(
+                flex: 4,
+                child: _buildPreviewPane(previewTheme, globalTheme),
+              ),
+              Container(width: 1, color: Colors.white.withValues(alpha: 0.12)),
+            ],
             Expanded(
               flex: 5,
               child: _buildOptionsPane(globalTheme),
@@ -130,11 +138,12 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
 
   Widget _buildRail(AmoledTheme theme) {
     const items = [
-      (_StudioTab.display, Icons.display_settings_rounded, 'Display'),
-      (_StudioTab.color, Icons.palette_outlined, 'Color'),
-      (_StudioTab.face, Icons.text_fields_rounded, 'Face'),
-      (_StudioTab.weather, Icons.cloud_outlined, 'Weather'),
-      (_StudioTab.system, Icons.tune_rounded, 'System'),
+      (StudioTab.display, Icons.display_settings_rounded, 'Display'),
+      (StudioTab.color, Icons.palette_outlined, 'Color'),
+      (StudioTab.face, Icons.text_fields_rounded, 'Face'),
+      (StudioTab.pages, Icons.view_carousel_rounded, 'Pages'),
+      (StudioTab.weather, Icons.cloud_outlined, 'Weather'),
+      (StudioTab.system, Icons.tune_rounded, 'System'),
     ];
 
     return Container(
@@ -271,7 +280,7 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
               },
             ),
           ),
-          if (_tab == _StudioTab.color) ...[
+          if (_tab == StudioTab.color) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -300,11 +309,16 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
         children: [
           switch (_tab) {
-            _StudioTab.display => _buildDisplayTab(theme),
-            _StudioTab.color => _buildColorTab(theme),
-            _StudioTab.face => _buildFaceTab(theme),
-            _StudioTab.weather => _buildWeatherTab(theme),
-            _StudioTab.system => _buildSystemTab(theme),
+            StudioTab.display => _buildDisplayTab(theme),
+            StudioTab.color => _buildColorTab(theme),
+            StudioTab.face => _buildFaceTab(theme),
+            StudioTab.pages => HomePagesEditor(
+                settings: _settings,
+                onChanged: _update,
+                onAnimate: widget.onAnimate,
+              ),
+            StudioTab.weather => _buildWeatherTab(theme),
+            StudioTab.system => _buildSystemTab(theme),
           },
         ],
       ),
@@ -771,7 +785,7 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Dock Waala · ver 0.2.r5',
+          'Dock Waala · ver 0.3.4',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.35),
             fontSize: 12,

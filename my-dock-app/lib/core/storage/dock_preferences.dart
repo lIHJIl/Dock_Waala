@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/amoled_theme.dart';
+import '../../features/clock/clock_face_registry.dart';
 
 /// Optional per-face visual customization override.
 class FaceOverride {
@@ -91,6 +92,12 @@ class DockSettings {
   final String tempUnit;
   final bool infiniteScrollEnabled;
   final int autoSwipeIntervalSec;
+  final List<String>? homePageIds;
+
+  List<String> get resolvedHomePageIds =>
+      (homePageIds == null || homePageIds!.isEmpty)
+          ? HomePageRegistry.defaultPageIds
+          : homePageIds!;
 
   const DockSettings({
     this.is24Hour = false,
@@ -120,6 +127,7 @@ class DockSettings {
     this.tempUnit = 'C',
     this.infiniteScrollEnabled = false,
     this.autoSwipeIntervalSec = 0,
+    this.homePageIds,
   });
 
   DockSettings copyWith({
@@ -151,6 +159,7 @@ class DockSettings {
     String? tempUnit,
     bool? infiniteScrollEnabled,
     int? autoSwipeIntervalSec,
+    List<String>? homePageIds,
   }) {
     return DockSettings(
       is24Hour: is24Hour ?? this.is24Hour,
@@ -184,6 +193,7 @@ class DockSettings {
       infiniteScrollEnabled:
           infiniteScrollEnabled ?? this.infiniteScrollEnabled,
       autoSwipeIntervalSec: autoSwipeIntervalSec ?? this.autoSwipeIntervalSec,
+      homePageIds: homePageIds ?? this.homePageIds,
     );
   }
 
@@ -266,6 +276,7 @@ class DockPreferences {
   static const _kTempUnit = 'weather_temp_unit';
   static const _kInfiniteScroll = 'page_infinite_scroll';
   static const _kAutoSwipeSec = 'page_auto_swipe_sec';
+  static const _kHomePageIds = 'home_page_ids';
 
   static String todayIso([DateTime? now]) {
     final d = now ?? DateTime.now();
@@ -333,6 +344,9 @@ class DockPreferences {
       tempUnit: prefs.getString(_kTempUnit) ?? 'C',
       infiniteScrollEnabled: prefs.getBool(_kInfiniteScroll) ?? false,
       autoSwipeIntervalSec: prefs.getInt(_kAutoSwipeSec) ?? 0,
+      homePageIds: prefs.getStringList(_kHomePageIds) != null
+          ? HomePageRegistry.sanitizePageIds(prefs.getStringList(_kHomePageIds))
+          : null,
     );
   }
 
@@ -375,6 +389,11 @@ class DockPreferences {
       prefs.setString(_kTempUnit, settings.tempUnit),
       prefs.setBool(_kInfiniteScroll, settings.infiniteScrollEnabled),
       prefs.setInt(_kAutoSwipeSec, settings.autoSwipeIntervalSec),
+      if (settings.homePageIds != null)
+        prefs.setStringList(
+          _kHomePageIds,
+          HomePageRegistry.sanitizePageIds(settings.homePageIds),
+        ),
     ]);
   }
 }

@@ -276,4 +276,44 @@ class ClockFaceRegistry {
       ),
     ),
   ];
+
+  static ClockFaceDescriptor? byId(String id) {
+    for (final face in faces) {
+      if (face.id == id) return face;
+    }
+    return null;
+  }
+}
+
+/// Registry and sanitization helpers for customizable Android-style Home pages.
+class HomePageRegistry {
+  static const String focusPageId = 'focus_timer';
+  static const String standbyPageId = 'standby_split';
+  static const String fallbackClockId = 'minimal_digital';
+
+  static List<String> get defaultPageIds => [
+        ...ClockFaceRegistry.faces.map((f) => f.id),
+        focusPageId,
+        standbyPageId,
+      ];
+
+  static List<String> get allSelectableIds => defaultPageIds;
+
+  static bool isToolPage(String id) =>
+      id == focusPageId || id == standbyPageId;
+
+  static bool isValidPageId(String id) =>
+      isToolPage(id) || ClockFaceRegistry.byId(id) != null;
+
+  static String displayNameForPage(String id) {
+    if (id == focusPageId) return 'Focus Timer';
+    if (id == standbyPageId) return 'StandBy Split';
+    return ClockFaceRegistry.byId(id)?.name ?? 'Minimal Digital';
+  }
+
+  static List<String> sanitizePageIds(List<String>? ids) {
+    if (ids == null || ids.isEmpty) return [fallbackClockId];
+    final valid = ids.where(isValidPageId).toList(growable: false);
+    return valid.isEmpty ? [fallbackClockId] : valid;
+  }
 }

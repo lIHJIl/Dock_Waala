@@ -30,9 +30,11 @@ class StandbyScreen extends StatefulWidget {
 }
 
 class _StandbyScreenState extends State<StandbyScreen> {
-  static int get _pageCount => ClockFaceRegistry.faces.length + 2;
-  static int get _pomodoroPageIndex => ClockFaceRegistry.faces.length;
-  static int get _splitScreenPageIndex => ClockFaceRegistry.faces.length + 1;
+  List<String> get _pages => _settings.resolvedHomePageIds;
+  int get _pageCount => _pages.length;
+  int get _pomodoroPageIndex => _pages.indexOf(HomePageRegistry.focusPageId);
+  int get _splitScreenPageIndex =>
+      _pages.indexOf(HomePageRegistry.standbyPageId);
   static const int _infiniteMultiplier = 1000;
 
   late final DockPreferences _preferences;
@@ -49,7 +51,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
 
   int get _initialVirtualPage {
     final real = _settings.clockFaceIndex.clamp(0, _pageCount - 1);
-    return _settings.infiniteScrollEnabled
+    return (_settings.infiniteScrollEnabled && _pageCount > 1)
         ? (_infiniteMultiplier ~/ 2) * _pageCount + real
         : real;
   }
@@ -93,11 +95,13 @@ class _StandbyScreenState extends State<StandbyScreen> {
       final loaded = await _preferences.load();
       if (!mounted) return;
       final prevInfinite = _settings.infiniteScrollEnabled;
+      final prevPageCount = _pageCount;
       setState(() => _settings = loaded);
-      if (prevInfinite != loaded.infiniteScrollEnabled) {
+      if (prevInfinite != loaded.infiniteScrollEnabled ||
+          prevPageCount != _pageCount) {
         _rebuildPageController(loaded.clockFaceIndex);
       } else if (_pageController.hasClients) {
-        final target = loaded.infiniteScrollEnabled
+        final target = loaded.infiniteScrollEnabled && _pageCount > 1
             ? (_infiniteMultiplier ~/ 2) * _pageCount +
                 loaded.clockFaceIndex.clamp(0, _pageCount - 1)
             : loaded.clockFaceIndex.clamp(0, _pageCount - 1);
@@ -119,7 +123,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
     final oldController = _pageController;
     final clamped = realIndex.clamp(0, _pageCount - 1);
     _pageController = PageController(
-      initialPage: _settings.infiniteScrollEnabled
+      initialPage: _settings.infiniteScrollEnabled && _pageCount > 1
           ? (_infiniteMultiplier ~/ 2) * _pageCount + clamped
           : clamped,
     );
@@ -131,7 +135,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
   void _syncAutoSwipeTimer() {
     _autoSwipeTimer?.cancel();
     _autoSwipeTimer = null;
-    if (_settings.autoSwipeIntervalSec <= 0) return;
+    if (_settings.autoSwipeIntervalSec <= 0 || _pageCount <= 1) return;
 
     _autoSwipeTimer = Timer.periodic(
       Duration(seconds: _settings.autoSwipeIntervalSec),
@@ -224,15 +228,17 @@ class _StandbyScreenState extends State<StandbyScreen> {
   }
 
   Future<void> _onSettingsChanged(DockSettings updated) async {
+    final prevPageCount = _pageCount;
     final infiniteChanged =
         updated.infiniteScrollEnabled != _settings.infiniteScrollEnabled;
     final autoSwipeChanged =
         updated.autoSwipeIntervalSec != _settings.autoSwipeIntervalSec;
+    final pagesChanged = prevPageCount != updated.resolvedHomePageIds.length;
     setState(() => _settings = updated);
-    if (infiniteChanged) {
+    if (infiniteChanged || pagesChanged) {
       _rebuildPageController(updated.clockFaceIndex);
     }
-    if (autoSwipeChanged) {
+    if (autoSwipeChanged || pagesChanged) {
       _syncAutoSwipeTimer();
     }
     _displayController.setEnabled(updated.adaptiveRefreshEnabled);
@@ -248,19 +254,23 @@ class _StandbyScreenState extends State<StandbyScreen> {
     } catch (_) {}
   }
 
-  void _openSettingsSheet() {
+  void _openSettingsSheet({StudioTab initialTab = StudioTab.display}) {
     _displayController.boost();
     _hideToolbarTimer?.cancel();
     setState(() => _toolbarVisible = false);
-    final activeFaceIndex =
-        _settings.clockFaceIndex.clamp(0, ClockFaceRegistry.faces.length - 1);
-    final activeFaceId = ClockFaceRegistry.faces[activeFaceIndex].id;
+    final activePageId =
+        _pages[_settings.clockFaceIndex.clamp(0, _pages.length - 1)];
+    final activeFaceId = HomePageRegistry.isToolPage(activePageId)
+        ? HomePageRegistry.fallbackClockId
+        : activePageId;
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => CustomizationStudio(
           initialSettings: _settings,
           activeFaceId: activeFaceId,
+          initialTab: initialTab,
           onChanged: _onSettingsChanged,
+          onAnimate: _displayController.boost,
         ),
       ),
     );
@@ -278,33 +288,9 @@ class _StandbyScreenState extends State<StandbyScreen> {
     final scaleDuration =
         reduceMotion ? Duration.zero : const Duration(milliseconds: 240);
     const scaleCurve = Cubic(0.23, 1.0, 0.32, 1.0);
+    final pageId = _pages[realIndex.clamp(0, _pages.length - 1)];
 
-    if (realIndex < ClockFaceRegistry.faces.length) {
-      final face = ClockFaceRegistry.faces[realIndex];
-      final faceTheme = _settings.resolveThemeForFace(face.id);
-      return Center(
-        child: AnimatedScale(
-          key: const ValueKey<String>('standby_focus_scale'),
-          scale: focusScale,
-          duration: scaleDuration,
-          curve: scaleCurve,
-          child: FractionallySizedBox(
-            widthFactor: 0.90,
-            heightFactor: 0.90,
-            child: face.builder(
-              faceTheme,
-              _settings.is24Hour,
-              _settings.showSeconds,
-              weatherEnabled: _settings.weatherEnabled,
-              weatherCity: _settings.weatherCity,
-              tempUnit: _settings.tempUnit,
-              onAnimate: _displayController.boost,
-            ),
-          ),
-        ),
-      );
-    }
-    if (realIndex == _pomodoroPageIndex) {
+    if (pageId == HomePageRegistry.focusPageId) {
       return Center(
         child: AnimatedScale(
           key: const ValueKey<String>('standby_focus_scale'),
@@ -322,16 +308,42 @@ class _StandbyScreenState extends State<StandbyScreen> {
         ),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-      child: StandBySplitScreen(
-        theme: theme,
-        is24Hour: _settings.is24Hour,
-        showSeconds: _settings.showSeconds,
-        weatherEnabled: _settings.weatherEnabled,
-        weatherCity: _settings.weatherCity,
-        tempUnit: _settings.tempUnit,
-        pomodoroController: _pomodoroController,
+    if (pageId == HomePageRegistry.standbyPageId) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+        child: StandBySplitScreen(
+          theme: theme,
+          is24Hour: _settings.is24Hour,
+          showSeconds: _settings.showSeconds,
+          weatherEnabled: _settings.weatherEnabled,
+          weatherCity: _settings.weatherCity,
+          tempUnit: _settings.tempUnit,
+          pomodoroController: _pomodoroController,
+        ),
+      );
+    }
+
+    final face = ClockFaceRegistry.byId(pageId) ?? ClockFaceRegistry.faces.first;
+    final faceTheme = _settings.resolveThemeForFace(face.id);
+    return Center(
+      child: AnimatedScale(
+        key: const ValueKey<String>('standby_focus_scale'),
+        scale: focusScale,
+        duration: scaleDuration,
+        curve: scaleCurve,
+        child: FractionallySizedBox(
+          widthFactor: 0.90,
+          heightFactor: 0.90,
+          child: face.builder(
+            faceTheme,
+            _settings.is24Hour,
+            _settings.showSeconds,
+            weatherEnabled: _settings.weatherEnabled,
+            weatherCity: _settings.weatherCity,
+            tempUnit: _settings.tempUnit,
+            onAnimate: _displayController.boost,
+          ),
+        ),
       ),
     );
   }
@@ -351,8 +363,9 @@ class _StandbyScreenState extends State<StandbyScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = _settings.toTheme();
-    final itemCount =
-        _settings.infiniteScrollEnabled ? _pageCount * _infiniteMultiplier : _pageCount;
+    final itemCount = (_settings.infiniteScrollEnabled && _pageCount > 1)
+        ? _pageCount * _infiniteMultiplier
+        : _pageCount;
 
     return Scaffold(
       backgroundColor: AmoledTheme.canvasBlack,
@@ -363,6 +376,10 @@ class _StandbyScreenState extends State<StandbyScreen> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _toggleToolbar,
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            _openSettingsSheet(initialTab: StudioTab.pages);
+          },
           child: SafeArea(
             child: SizedBox.expand(
               child: Stack(
@@ -385,11 +402,13 @@ class _StandbyScreenState extends State<StandbyScreen> {
                             return false;
                           },
                           child: PageView.builder(
-                            key: ValueKey<bool>(
-                              _settings.infiniteScrollEnabled,
+                            key: ValueKey<String>(
+                              '${_settings.infiniteScrollEnabled}_$_pageCount',
                             ),
                             controller: _pageController,
-                            physics: const BouncingScrollPhysics(),
+                            physics: _pageCount <= 1
+                                ? const NeverScrollableScrollPhysics()
+                                : const BouncingScrollPhysics(),
                             itemCount: itemCount,
                             onPageChanged: (virtualIndex) {
                               final real = _realIndex(virtualIndex);
@@ -399,7 +418,9 @@ class _StandbyScreenState extends State<StandbyScreen> {
                             },
                             itemBuilder: (context, index) {
                               final real = _realIndex(index);
+                              final pageId = _pages[real];
                               final child = RepaintBoundary(
+                                key: ValueKey<String>('home_page_${real}_$pageId'),
                                 child: _buildPageContent(real, theme),
                               );
                               return AnimatedBuilder(
@@ -432,37 +453,39 @@ class _StandbyScreenState extends State<StandbyScreen> {
                             },
                           ),
                         ),
-                        Positioned(
-                          bottom: 20,
-                          left: 24,
-                          child: AnimatedOpacity(
-                            key: const ValueKey<String>('page_dots_opacity'),
-                            opacity: _dotsVisible ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 280),
-                            child: IgnorePointer(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: List.generate(_pageCount, (index) {
-                                  final active =
-                                      _settings.clockFaceIndex == index;
-                                  return AnimatedContainer(
-                                    duration: const Duration(milliseconds: 220),
-                                    curve: Curves.easeOut,
-                                    width: active ? 16 : 6,
-                                    height: 6,
-                                    margin: const EdgeInsets.only(right: 6),
-                                    decoration: BoxDecoration(
-                                      color: active
-                                          ? theme.effectiveAccent
-                                          : theme.hairlineBorder,
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                  );
-                                }),
+                        if (_pageCount > 1)
+                          Positioned(
+                            bottom: 20,
+                            left: 24,
+                            child: AnimatedOpacity(
+                              key: const ValueKey<String>('page_dots_opacity'),
+                              opacity: _dotsVisible ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 280),
+                              child: IgnorePointer(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: List.generate(_pageCount, (index) {
+                                    final active =
+                                        _settings.clockFaceIndex == index;
+                                    return AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 220),
+                                      curve: Curves.easeOut,
+                                      width: active ? 16 : 6,
+                                      height: 6,
+                                      margin: const EdgeInsets.only(right: 6),
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? theme.effectiveAccent
+                                            : theme.hairlineBorder,
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    );
+                                  }),
+                                ),
                               ),
                             ),
                           ),
-                        ),
                         Positioned(
                           bottom: 16,
                           right: 24,
@@ -493,35 +516,48 @@ class _StandbyScreenState extends State<StandbyScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (_splitScreenPageIndex >= 0)
+                                IconButton(
+                                  tooltip: 'Split-Screen StandBy',
+                                  icon: Icon(
+                                    Icons.view_column_outlined,
+                                    color: _settings.clockFaceIndex ==
+                                            _splitScreenPageIndex
+                                        ? theme.effectiveAccent
+                                        : theme.subtleText,
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    _animateToRealPage(_splitScreenPageIndex);
+                                    _revealToolbar();
+                                  },
+                                ),
+                              if (_pomodoroPageIndex >= 0)
+                                IconButton(
+                                  tooltip: 'Focus Timer',
+                                  icon: Icon(
+                                    Icons.timer_outlined,
+                                    color: _settings.clockFaceIndex ==
+                                            _pomodoroPageIndex
+                                        ? theme.effectiveAccent
+                                        : theme.subtleText,
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    _animateToRealPage(_pomodoroPageIndex);
+                                    _revealToolbar();
+                                  },
+                                ),
                               IconButton(
-                                tooltip: 'Split-Screen StandBy',
+                                tooltip: 'Home Pages',
                                 icon: Icon(
-                                  Icons.view_column_outlined,
-                                  color: _settings.clockFaceIndex ==
-                                          _splitScreenPageIndex
-                                      ? theme.effectiveAccent
-                                      : theme.subtleText,
+                                  Icons.view_carousel_rounded,
+                                  color: theme.subtleText,
                                   size: 20,
                                 ),
-                                onPressed: () {
-                                  _animateToRealPage(_splitScreenPageIndex);
-                                  _revealToolbar();
-                                },
-                              ),
-                              IconButton(
-                                tooltip: 'Focus Timer',
-                                icon: Icon(
-                                  Icons.timer_outlined,
-                                  color: _settings.clockFaceIndex ==
-                                          _pomodoroPageIndex
-                                      ? theme.effectiveAccent
-                                      : theme.subtleText,
-                                  size: 20,
+                                onPressed: () => _openSettingsSheet(
+                                  initialTab: StudioTab.pages,
                                 ),
-                                onPressed: () {
-                                  _animateToRealPage(_pomodoroPageIndex);
-                                  _revealToolbar();
-                                },
                               ),
                               IconButton(
                                 tooltip: 'Quick Dim',
