@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/amoled_theme.dart';
+import '../stats/performance_stats_face.dart';
 import 'analog_dial_clock.dart';
 import 'bold_condensed_clock.dart';
 import 'flip_clock.dart';
 import 'liquid_glass_clock.dart';
 import 'material_expressive_clock.dart';
 import 'minimal_digital_clock.dart';
+import 'pacman_clock.dart';
 import 'pixel_matrix_clock.dart';
 import 'roman_analog_clock.dart';
 import 'tilted_bold_clock.dart';
@@ -19,6 +21,7 @@ typedef ClockFaceBuilder = Widget Function(
   bool weatherEnabled,
   String weatherCity,
   String tempUnit,
+  VoidCallback? onAnimate,
 });
 
 /// Metadata and builder for a single Dock Waala clock face.
@@ -47,6 +50,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           MinimalDigitalClock(
         theme: theme,
@@ -64,6 +68,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           FlipClock(
         theme: theme,
@@ -81,6 +86,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           BoldCondensedClock(
         theme: theme,
@@ -98,6 +104,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           PixelMatrixClock(
         theme: theme,
@@ -115,6 +122,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           AnalogDialClock(
         theme: theme,
@@ -131,6 +139,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           MaterialExpressiveClock(
         theme: theme,
@@ -148,6 +157,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           LiquidGlassClock(
         theme: theme,
@@ -165,6 +175,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           YearInPixelsClock(
         theme: theme,
@@ -181,6 +192,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           RomanAnalogClock(
         theme: theme,
@@ -197,6 +209,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           TiltedBoldClock(
         theme: theme,
@@ -214,6 +227,7 @@ class ClockFaceRegistry {
         weatherEnabled = false,
         weatherCity = 'New Delhi',
         tempUnit = 'C',
+        onAnimate,
       }) =>
           WeatherDashboardFace(
         theme: theme,
@@ -222,6 +236,43 @@ class ClockFaceRegistry {
         weatherEnabled: weatherEnabled,
         weatherCity: weatherCity,
         tempUnit: tempUnit,
+      ),
+    ),
+    ClockFaceDescriptor(
+      id: 'performance_stats',
+      name: 'HUD Clock',
+      builder: (
+        theme,
+        is24h,
+        showSec, {
+        weatherEnabled = false,
+        weatherCity = 'New Delhi',
+        tempUnit = 'C',
+        onAnimate,
+      }) =>
+          PerformanceStatsFace(
+        theme: theme,
+        is24Hour: is24h,
+        showSeconds: showSec,
+      ),
+    ),
+    ClockFaceDescriptor(
+      id: 'pacman_clock',
+      name: 'Pac-Man',
+      builder: (
+        theme,
+        is24h,
+        showSec, {
+        weatherEnabled = false,
+        weatherCity = 'New Delhi',
+        tempUnit = 'C',
+        onAnimate,
+      }) =>
+          PacManClock(
+        theme: theme,
+        is24Hour: is24h,
+        showSeconds: showSec,
+        onAnimate: onAnimate,
       ),
     ),
   ];

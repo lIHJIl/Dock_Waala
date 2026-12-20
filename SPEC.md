@@ -1,7 +1,7 @@
 # Clean-Room Functional Specification (`SPEC.md`)
 
 **Target Stack:** Flutter (Android 10+ / API 29+)  
-**Current Version:** `0.2.r3.1` (`pubspec.yaml`: `0.2.3+5`)  
+**Current Version:** `0.2.r5` (`pubspec.yaml`: `0.2.5+8`)  
 **Reference Studied:** Focus Dock (`com.rishukumarcodes.Standbyclock`, v5.2.5)
 
 > **Clean-Room Policy:** This specification documents the *functional mechanics* observed in the decompiled reference APK (`decompiled/`). Zero proprietary code, branding, fonts, images, ads, analytics, or billing SDKs are carried over.
@@ -57,7 +57,7 @@
 * **Scaling:** All 11 clock faces and `PomodoroRing` use `FittedBox(BoxFit.contain)` inside `FractionallySizedBox(widthFactor: 0.90, heightFactor: 0.90)` at idle, smoothly animating via `AnimatedScale` (`240ms`, `Cubic(0.23, 1.0, 0.32, 1.0)`) to `0.72` while the tap-to-reveal toolbar is shown.
 * **Adaptive Refresh Rate (`DisplayModeController`):** Requests max supported Hz (`"high"`) on touch/interaction for 3 seconds, then returns control to Android OS (`"auto"`, `preferredDisplayModeId = 0`).
 * **Supported Formats:** 12-hour (with optional AM/PM) and 24-hour toggle, optional seconds display, and date string (`EEE, MMM d` or customizable).
-* **Clock Faces (`ClockFaceRegistry` — 11 AMOLED Faces):**
+* **Clock Faces (`ClockFaceRegistry` — 13 AMOLED Faces):**
   1. **Minimal Digital** (`MinimalDigitalClock`)
   2. **Retro Flip** (`FlipClock`)
   3. **Bold Condensed** (`BoldCondensedClock` — `BebasNeue`)
@@ -69,6 +69,8 @@
   9. **Roman Analog** (`RomanAnalogClock` — `XII/III/VI/IX`, Crimson second hand, Roman year)
   10. **Tilted Bold** (`TiltedBoldClock` — overlapping rotated numerals)
   11. **Sun & Weather** (`WeatherDashboardFace` — Moon phase + Sunrise/Sunset arc + Open-Meteo metrics)
+  12. **HUD Clock** (`PerformanceStatsFace` — Design 4 HUD: centered hero clock + 4 symbol-driven quadrants for Battery, Net Up/Down, RAM bar, Storage ring + bottom FPS/FT)
+  13. **Pac-Man** (`PacManClock` — fixed `#1E3AFF` blue ghost-free maze BG, red/orange marquee pill, `Crackman` time & date in pellet `#FFB897`, top-to-bottom screen-space Pac-Man chomp on minute/hour transitions)
 ### 3.3 Battery & Charging Indicator
 * **Data Source:** `battery_plus` listening to battery level (`0–100%`) and charging state (`charging`, `full`, `discharging`).
 * **UI:** Compact, low-footprint indicator pill (icon + percentage + charging bolt when plugged in) that shifts along with the burn-in wrapper.

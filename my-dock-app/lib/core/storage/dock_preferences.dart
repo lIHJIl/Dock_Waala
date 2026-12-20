@@ -71,6 +71,7 @@ class DockSettings {
   final String primaryColorHex;
   final String secondaryColorHex;
   final bool dailyColorRefresh;
+  final String? lastDailyColorDate;
   final String? fontFamily;
   final ClockAlignment clockAlignment;
   final Map<String, FaceOverride> faceOverrides;
@@ -99,6 +100,7 @@ class DockSettings {
     this.primaryColorHex = '#FFFFFF',
     this.secondaryColorHex = '#A0A0A0',
     this.dailyColorRefresh = false,
+    this.lastDailyColorDate,
     this.fontFamily,
     this.clockAlignment = ClockAlignment.center,
     this.faceOverrides = const {},
@@ -128,6 +130,7 @@ class DockSettings {
     String? primaryColorHex,
     String? secondaryColorHex,
     bool? dailyColorRefresh,
+    String? lastDailyColorDate,
     String? fontFamily,
     bool clearFontFamily = false,
     ClockAlignment? clockAlignment,
@@ -157,6 +160,7 @@ class DockSettings {
       primaryColorHex: primaryColorHex ?? this.primaryColorHex,
       secondaryColorHex: secondaryColorHex ?? this.secondaryColorHex,
       dailyColorRefresh: dailyColorRefresh ?? this.dailyColorRefresh,
+      lastDailyColorDate: lastDailyColorDate ?? this.lastDailyColorDate,
       fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
       clockAlignment: clockAlignment ?? this.clockAlignment,
       faceOverrides: faceOverrides ?? this.faceOverrides,
@@ -183,18 +187,24 @@ class DockSettings {
     );
   }
 
+  static String dateKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
   /// Resolves the global AmoledTheme (respecting daily color refresh).
   AmoledTheme toTheme({DateTime? now}) {
+    final effectiveNow = now ?? DateTime.now();
+    final today = dateKey(effectiveNow);
+    final useDailyPair = dailyColorRefresh && lastDailyColorDate != today;
     final (dailyPrimary, dailySecondary) =
-        AmoledTheme.dailyDualTonePair(now ?? DateTime.now());
-    final primary = dailyColorRefresh
+        AmoledTheme.dailyDualTonePair(effectiveNow);
+    final primary = useDailyPair
         ? dailyPrimary
         : AmoledTheme.hexToColor(
             primaryColorHex,
             fallback: AmoledTheme.accentPresets[accentName] ??
                 AmoledTheme.accentPresets.values.first,
           );
-    final secondary = dailyColorRefresh
+    final secondary = useDailyPair
         ? dailySecondary
         : AmoledTheme.hexToColor(secondaryColorHex, fallback: primary);
     return AmoledTheme(
@@ -236,6 +246,7 @@ class DockPreferences {
   static const _kPrimaryHex = 'theme_primary_hex';
   static const _kSecondaryHex = 'theme_secondary_hex';
   static const _kDailyColorRefresh = 'theme_daily_color_refresh';
+  static const _kLastDailyColorDate = 'theme_last_daily_color_date';
   static const _kFontFamily = 'theme_font_family';
   static const _kClockAlignment = 'clock_alignment';
   static const _kFaceOverrides = 'face_overrides_json';
@@ -302,6 +313,7 @@ class DockPreferences {
       primaryColorHex: prefs.getString(_kPrimaryHex) ?? fallbackPrimaryHex,
       secondaryColorHex: prefs.getString(_kSecondaryHex) ?? '#A0A0A0',
       dailyColorRefresh: prefs.getBool(_kDailyColorRefresh) ?? false,
+      lastDailyColorDate: prefs.getString(_kLastDailyColorDate),
       fontFamily: prefs.getString(_kFontFamily),
       clockAlignment: clockAlignment,
       faceOverrides: overrides,
@@ -337,6 +349,10 @@ class DockPreferences {
       prefs.setString(_kPrimaryHex, settings.primaryColorHex),
       prefs.setString(_kSecondaryHex, settings.secondaryColorHex),
       prefs.setBool(_kDailyColorRefresh, settings.dailyColorRefresh),
+      if (settings.lastDailyColorDate != null)
+        prefs.setString(_kLastDailyColorDate, settings.lastDailyColorDate!)
+      else
+        prefs.remove(_kLastDailyColorDate),
       if (settings.fontFamily != null)
         prefs.setString(_kFontFamily, settings.fontFamily!)
       else

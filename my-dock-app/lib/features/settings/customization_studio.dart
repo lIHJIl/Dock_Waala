@@ -75,26 +75,28 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
       );
       return;
     }
+    final today = DockSettings.dateKey(DateTime.now());
     _update(
       _editingSecondary
           ? _settings.copyWith(
               secondaryColorHex: hex,
-              dailyColorRefresh: false,
+              lastDailyColorDate: today,
             )
           : _settings.copyWith(
               primaryColorHex: hex,
-              dailyColorRefresh: false,
+              lastDailyColorDate: today,
             ),
     );
   }
 
   void _randomisePair() {
     final (primary, secondary) = AmoledTheme.randomDualTonePair();
+    final today = DockSettings.dateKey(DateTime.now());
     _update(
       _settings.copyWith(
         primaryColorHex: AmoledTheme.colorToHex(primary),
         secondaryColorHex: AmoledTheme.colorToHex(secondary),
-        dailyColorRefresh: false,
+        lastDailyColorDate: today,
       ),
     );
   }
@@ -442,7 +444,22 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
           title: const Text('Refresh color daily'),
           value: _settings.dailyColorRefresh,
           activeThumbColor: theme.effectivePrimary,
-          onChanged: (v) => _update(_settings.copyWith(dailyColorRefresh: v)),
+          onChanged: (v) {
+            if (v) {
+              final now = DateTime.now();
+              final (p, s) = AmoledTheme.dailyDualTonePair(now);
+              _update(
+                _settings.copyWith(
+                  dailyColorRefresh: true,
+                  primaryColorHex: AmoledTheme.colorToHex(p),
+                  secondaryColorHex: AmoledTheme.colorToHex(s),
+                  lastDailyColorDate: DockSettings.dateKey(now),
+                ),
+              );
+            } else {
+              _update(_settings.copyWith(dailyColorRefresh: false));
+            }
+          },
         ),
         ...AmoledTheme.paletteCategories.entries.map((entry) {
           return Padding(
@@ -754,7 +771,7 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Dock Waala · ver 0.2.r3.1',
+          'Dock Waala · ver 0.2.r5',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.35),
             fontSize: 12,

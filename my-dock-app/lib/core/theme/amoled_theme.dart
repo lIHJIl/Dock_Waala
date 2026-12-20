@@ -111,8 +111,11 @@ class AmoledTheme {
     }
   }
 
-  static List<Color> get _allPaletteColors =>
-      paletteCategories.values.expand((list) => list).toList();
+  static List<Color> get _vibrantPaletteColors => [
+        ...paletteCategories['Pastels']!,
+        ...paletteCategories['Saturated']!,
+        ...paletteCategories['Neon']!,
+      ];
 
   static String colorToHex(Color color) {
     final rgb = color.toARGB32() & 0xFFFFFF;
@@ -127,21 +130,22 @@ class AmoledTheme {
     return Color(parsed);
   }
 
-  /// Picks a distinct dual-tone color pair from the curated AMOLED palettes.
+  /// Picks a distinct dual-tone color pair from vibrant AMOLED palettes
+  /// (Pastels, Saturated, Neon — excluding washed-out Soft off-whites).
   static (Color primary, Color secondary) randomDualTonePair([Random? rng]) {
     final r = rng ?? Random();
-    final pool = _allPaletteColors;
+    final pool = _vibrantPaletteColors;
     final pIdx = r.nextInt(pool.length);
-    var sIdx = r.nextInt(pool.length);
-    if (sIdx == pIdx) {
-      sIdx = (sIdx + 5) % pool.length;
-    }
+    final pHue = pIdx % 6;
+    final sHue = (pHue + 1 + r.nextInt(5)) % 6;
+    final sRow = r.nextInt(pool.length ~/ 6);
+    final sIdx = sRow * 6 + sHue;
     return (pool[pIdx], pool[sIdx]);
   }
 
   /// Deterministic date-seeded dual-tone pair for "Refresh color daily".
   static (Color primary, Color secondary) dailyDualTonePair(DateTime date) {
-    final seed = date.year * 10000 + date.month * 100 + date.day;
+    final seed = date.year * 100003 + date.month * 1009 + date.day * 37;
     return randomDualTonePair(Random(seed));
   }
 

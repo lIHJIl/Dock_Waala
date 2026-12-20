@@ -298,6 +298,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
               weatherEnabled: _settings.weatherEnabled,
               weatherCity: _settings.weatherCity,
               tempUnit: _settings.tempUnit,
+              onAnimate: _displayController.boost,
             ),
           ),
         ),

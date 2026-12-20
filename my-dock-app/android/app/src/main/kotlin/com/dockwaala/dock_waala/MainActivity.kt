@@ -1,15 +1,21 @@
 package com.dockwaala.dock_waala
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.TrafficStats
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import android.view.Display
 import android.view.WindowManager
@@ -21,6 +27,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val mediaChannelName = "com.dockwaala/media"
     private val displayChannelName = "com.dockwaala/display"
+    private val statsChannelName = "com.dockwaala/stats"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +88,56 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, statsChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getDeviceStats" -> result.success(collectDeviceStats())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun collectDeviceStats(): Map<String, Any> {
+        val rxBytes = TrafficStats.getTotalRxBytes().let { if (it < 0) 0L else it }
+        val txBytes = TrafficStats.getTotalTxBytes().let { if (it < 0) 0L else it }
+
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memInfo = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(memInfo)
+        val ramTotal = memInfo.totalMem
+        val ramUsed = (ramTotal - memInfo.availMem).coerceAtLeast(0L)
+
+        val statFs = StatFs(Environment.getDataDirectory().path)
+        val storageTotal = statFs.totalBytes
+        val storageAvail = statFs.availableBytes
+        val storageUsed = (storageTotal - storageAvail).coerceAtLeast(0L)
+
+        val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val batteryPct = if (level >= 0 && scale > 0) (level * 100) / scale else 0
+        val tempTenths = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        val voltageMv = batteryIntent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
+        val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+
+        val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+        return mapOf(
+            "rxBytes" to rxBytes,
+            "txBytes" to txBytes,
+            "ramUsedBytes" to ramUsed,
+            "ramTotalBytes" to ramTotal,
+            "storageUsedBytes" to storageUsed,
+            "storageTotalBytes" to storageTotal,
+            "batteryLevel" to batteryPct,
+            "batteryTempC" to (tempTenths / 10.0),
+            "batteryVoltageMv" to voltageMv,
+            "isCharging" to isCharging,
+            "deviceModel" to deviceName,
+            "androidVersion" to Build.VERSION.RELEASE,
+        )
     }
 
     private fun getCurrentDisplay(): Display? {
