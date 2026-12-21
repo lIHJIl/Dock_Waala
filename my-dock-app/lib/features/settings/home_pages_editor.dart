@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/storage/dock_preferences.dart';
-import '../../core/theme/amoled_theme.dart';
+import '../../core/theme/studio_surface_theme.dart';
 import '../clock/clock_face_registry.dart';
 
 /// Android-Launcher-style Home Pages Editor.
@@ -68,42 +68,46 @@ class HomePagesEditor extends StatelessWidget {
   ) {
     onAnimate?.call();
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Pick page face',
-      barrierColor: Colors.black.withValues(alpha: 0.78),
-      transitionDuration:
-          reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
-      pageBuilder: (dialogContext, animation, secondaryAnimation) {
-        return _FaceGridPickerDialog(
-          initialPages: pages,
-          initialPageIndex: initialPageIndex,
-          settings: settings,
-          onAssignFace: (pageIndex, faceId) {
-            final updated = List<String>.from(settings.resolvedHomePageIds);
-            if (pageIndex >= 0 && pageIndex < updated.length) {
-              updated[pageIndex] = faceId;
-              _updatePages(updated);
-            }
-          },
-          onAnimate: onAnimate,
-        );
-      },
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        if (reduceMotion) return child;
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: const Cubic(0.23, 1.0, 0.32, 1.0),
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
-            child: child,
-          ),
-        );
-      },
+    Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: true,
+        barrierLabel: 'Pick page face',
+        barrierColor: Colors.black.withValues(alpha: 0.78),
+        transitionDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+        reverseTransitionDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
+        pageBuilder: (dialogContext, animation, secondaryAnimation) {
+          return _FaceGridPickerDialog(
+            initialPages: pages,
+            initialPageIndex: initialPageIndex,
+            settings: settings,
+            onAssignFace: (pageIndex, faceId) {
+              final updated = List<String>.from(settings.resolvedHomePageIds);
+              if (pageIndex >= 0 && pageIndex < updated.length) {
+                updated[pageIndex] = faceId;
+                _updatePages(updated);
+              }
+            },
+            onAnimate: onAnimate,
+          );
+        },
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          if (reduceMotion) return child;
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -111,6 +115,7 @@ class HomePagesEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final pages = settings.resolvedHomePageIds;
     final theme = settings.toTheme();
+    final surface = StudioSurfaceTheme.fromAmoled(theme, context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,18 +125,23 @@ class HomePagesEditor extends StatelessWidget {
             Text(
               'Home Pages (${pages.length})',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.92),
+                color: surface.textPrimary,
                 fontSize: 19,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const Spacer(),
-            Text(
-              'Press & hold a page to pick face',
-              style: TextStyle(
-                color: theme.effectivePrimary.withValues(alpha: 0.85),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Press & hold a page to pick face',
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: surface.accent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -153,20 +163,16 @@ class HomePagesEditor extends StatelessWidget {
                 builder: (context, child) {
                   final t = Curves.easeOut.transform(animation.value);
                   return Transform.scale(
-                    scale: 1.0 + 0.05 * t,
+                    scale: 1.0 + 0.04 * t,
                     child: Material(
                       color: Colors.transparent,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  theme.effectivePrimary.withValues(alpha: 0.25 * t),
-                              blurRadius: 16,
-                              spreadRadius: 1,
-                            ),
-                          ],
+                          border: Border.all(
+                            color: surface.activeBorder,
+                            width: 1.5,
+                          ),
                         ),
                         child: child,
                       ),
@@ -177,7 +183,7 @@ class HomePagesEditor extends StatelessWidget {
               );
             },
             footer: _AddPageCard(
-              accentColor: theme.effectivePrimary,
+              surface: surface,
               onTap: () => _addPage(context),
             ),
             itemCount: pages.length,
@@ -191,7 +197,7 @@ class HomePagesEditor extends StatelessWidget {
                   totalPages: pages.length,
                   pageId: pageId,
                   settings: settings,
-                  theme: theme,
+                  surface: surface,
                   onLongPress: () {
                     HapticFeedback.mediumImpact();
                     _openPicker(context, pages, index);
@@ -213,7 +219,7 @@ class _PageOverviewCard extends StatefulWidget {
   final int totalPages;
   final String pageId;
   final DockSettings settings;
-  final AmoledTheme theme;
+  final StudioSurfaceTheme surface;
   final VoidCallback onLongPress;
   final VoidCallback? onRemove;
 
@@ -222,7 +228,7 @@ class _PageOverviewCard extends StatefulWidget {
     required this.totalPages,
     required this.pageId,
     required this.settings,
-    required this.theme,
+    required this.surface,
     required this.onLongPress,
     this.onRemove,
   });
@@ -240,10 +246,10 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
     final label = HomePageRegistry.displayNameForPage(widget.pageId);
 
     return GestureDetector(
-      onTapDown: (_) => setState(() => _scale = 0.96),
+      onTapDown: (_) => setState(() => _scale = 0.97),
       onTapCancel: () => setState(() => _scale = 1.0),
       onTapUp: (_) => setState(() => _scale = 1.0),
-      onLongPressStart: (_) => setState(() => _scale = 1.03),
+      onLongPressStart: (_) => setState(() => _scale = 0.97),
       onLongPressEnd: (_) => setState(() => _scale = 1.0),
       onLongPress: widget.onLongPress,
       child: AnimatedScale(
@@ -255,11 +261,9 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
           width: 154,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
+            color: widget.surface.card,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.16),
-            ),
+            border: Border.all(color: widget.surface.cardBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -269,7 +273,7 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
                   Text(
                     'Page ${widget.pageIndex + 1}',
                     style: TextStyle(
-                      color: widget.theme.effectivePrimary,
+                      color: widget.surface.accent,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -284,8 +288,8 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
                         Icons.close_rounded,
                         size: 16,
                         color: widget.onRemove != null
-                            ? Colors.white.withValues(alpha: 0.65)
-                            : Colors.white.withValues(alpha: 0.18),
+                            ? widget.surface.textSecondary
+                            : widget.surface.textSecondary.withValues(alpha: 0.25),
                       ),
                     ),
                   ),
@@ -295,11 +299,9 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AmoledTheme.canvasBlack,
+                    color: widget.surface.previewBezel,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
-                    ),
+                    border: Border.all(color: widget.surface.cardBorder),
                   ),
                   padding: const EdgeInsets.all(6),
                   child: _MiniPageThumbnail(
@@ -314,8 +316,8 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: widget.surface.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -333,7 +335,7 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.07),
+                        color: widget.surface.track,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Transform.rotate(
@@ -341,7 +343,7 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
                         child: Icon(
                           Icons.drag_indicator_rounded,
                           size: 16,
-                          color: Colors.white.withValues(alpha: 0.65),
+                          color: widget.surface.textSecondary,
                         ),
                       ),
                     ),
@@ -357,11 +359,11 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
 }
 
 class _AddPageCard extends StatelessWidget {
-  final Color accentColor;
+  final StudioSurfaceTheme surface;
   final VoidCallback onTap;
 
   const _AddPageCard({
-    required this.accentColor,
+    required this.surface,
     required this.onTap,
   });
 
@@ -373,11 +375,9 @@ class _AddPageCard extends StatelessWidget {
       child: Container(
         width: 106,
         decoration: BoxDecoration(
-          color: accentColor.withValues(alpha: 0.06),
+          color: surface.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: accentColor.withValues(alpha: 0.48),
-          ),
+          border: Border.all(color: surface.activeBorder),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -386,16 +386,20 @@ class _AddPageCard extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.16),
+                color: surface.activeFill,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.add_rounded, color: accentColor, size: 22),
+              child: Icon(
+                Icons.add_rounded,
+                color: surface.activeForeground,
+                size: 22,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               'Add Page',
               style: TextStyle(
-                color: accentColor,
+                color: surface.accent,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -450,77 +454,93 @@ class _FaceGridPickerDialogState extends State<_FaceGridPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = widget.settings.toTheme();
+    final surface = StudioSurfaceTheme.fromAmoled(theme, context);
     final selectableIds = HomePageRegistry.allSelectableIds;
+
+    final size = MediaQuery.sizeOf(context);
+    final compactHeight = size.height < 420;
+    final crossAxisCount = size.width > 680 ? 3 : 2;
 
     return Center(
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: MediaQuery.sizeOf(context).width * 0.86,
-          height: MediaQuery.sizeOf(context).height * 0.84,
+          width: size.width * (compactHeight ? 0.92 : 0.86),
+          height: size.height * (compactHeight ? 0.90 : 0.84),
           decoration: BoxDecoration(
-            color: const Color(0xFF0A0A0A),
+            color: surface.rail,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.16),
-            ),
+            border: Border.all(color: surface.cardBorder),
           ),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
+                padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
                 child: Row(
                   children: [
                     Text(
                       'Page ${_currentPage + 1} of ${_pages.length}',
                       style: TextStyle(
-                        color: theme.effectivePrimary,
+                        color: surface.accent,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(width: 12),
                     if (_pages.length > 1)
-                      Text(
-                        '‹ Swipe left / right for other pages ›',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.55),
-                          fontSize: 12,
+                      Expanded(
+                        child: Text(
+                          '‹ Swipe left / right for other pages ›',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: surface.textSecondary,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
-                    const Spacer(),
+                      )
+                    else
+                      const Spacer(),
                     IconButton(
                       tooltip: 'Close picker',
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
                       icon: const Icon(Icons.close_rounded, size: 20),
-                      color: Colors.white.withValues(alpha: 0.78),
+                      color: surface.textPrimary,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
               ),
-              Container(
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.1),
-              ),
+              Container(height: 1, color: surface.cardBorder),
               Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: _pages.length,
-                  onPageChanged: (index) {
-                    widget.onAnimate?.call();
-                    setState(() => _currentPage = index);
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification is ScrollStartNotification ||
+                        notification is ScrollUpdateNotification) {
+                      widget.onAnimate?.call();
+                    }
+                    return false;
                   },
-                  itemBuilder: (context, pageIdx) {
-                    final selectedId = _pages[pageIdx];
-                    return GridView.builder(
-                      padding: const EdgeInsets.all(14),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: 1.55,
-                      ),
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: _pages.length,
+                    onPageChanged: (index) {
+                      widget.onAnimate?.call();
+                      setState(() => _currentPage = index);
+                    },
+                    itemBuilder: (context, pageIdx) {
+                      final selectedId = _pages[pageIdx];
+                      return GridView.builder(
+                        padding: const EdgeInsets.all(14),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: crossAxisCount,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 1.55,
+                        ),
                       itemCount: selectableIds.length,
                       itemBuilder: (context, tileIdx) {
                         final id = selectableIds[tileIdx];
@@ -529,7 +549,7 @@ class _FaceGridPickerDialogState extends State<_FaceGridPickerDialog> {
                           pageId: id,
                           isSelected: isSelected,
                           settings: widget.settings,
-                          accentColor: theme.effectivePrimary,
+                          surface: surface,
                           onTap: () {
                             HapticFeedback.selectionClick();
                             widget.onAnimate?.call();
@@ -541,6 +561,7 @@ class _FaceGridPickerDialogState extends State<_FaceGridPickerDialog> {
                       },
                     );
                   },
+                ),
                 ),
               ),
             ],
@@ -555,14 +576,14 @@ class _FaceGridTile extends StatelessWidget {
   final String pageId;
   final bool isSelected;
   final DockSettings settings;
-  final Color accentColor;
+  final StudioSurfaceTheme surface;
   final VoidCallback onTap;
 
   const _FaceGridTile({
     required this.pageId,
     required this.isSelected,
     required this.settings,
-    required this.accentColor,
+    required this.surface,
     required this.onTap,
   });
 
@@ -579,14 +600,10 @@ class _FaceGridTile extends StatelessWidget {
             reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? accentColor.withValues(alpha: 0.14)
-              : Colors.white.withValues(alpha: 0.04),
+          color: isSelected ? surface.activeFill : surface.card,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected
-                ? accentColor
-                : Colors.white.withValues(alpha: 0.14),
+            color: isSelected ? surface.activeBorder : surface.cardBorder,
             width: isSelected ? 1.8 : 1.0,
           ),
         ),
@@ -596,7 +613,7 @@ class _FaceGridTile extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: AmoledTheme.canvasBlack,
+                  color: surface.previewBezel,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 padding: const EdgeInsets.all(4),
@@ -612,7 +629,9 @@ class _FaceGridTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: isSelected ? accentColor : Colors.white,
+                color: isSelected
+                    ? surface.activeForeground
+                    : surface.textPrimary,
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),

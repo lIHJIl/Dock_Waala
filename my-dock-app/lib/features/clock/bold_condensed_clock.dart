@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/amoled_theme.dart';
 import 'clock_tick_scheduler.dart';
 
-/// Bold Condensed / Poster clock face using bundled BebasNeue typography.
+/// Stacked editorial poster clock face: giant `HH` over `MM` with a `1px`
+/// divider and a vertical date/seconds rail on the side.
 class BoldCondensedClock extends StatefulWidget {
   final AmoledTheme theme;
   final bool is24Hour;
@@ -61,77 +62,147 @@ class _BoldCondensedClockState extends State<BoldCondensedClock> {
     final hourVal = widget.is24Hour
         ? _now.hour
         : (_now.hour % 12 == 0 ? 12 : _now.hour % 12);
-    final hourStr = widget.is24Hour
-        ? hourVal.toString().padLeft(2, '0')
-        : hourVal.toString();
+    final hourStr = hourVal.toString().padLeft(2, '0');
     final minStr = _now.minute.toString().padLeft(2, '0');
     final secStr = _now.second.toString().padLeft(2, '0');
     final amPm = widget.is24Hour ? null : DateFormat('a').format(_now);
-    final dateStr = DateFormat('EEEE, MMM d').format(_now).toUpperCase();
+    final dayStr = DateFormat('EEE').format(_now).toUpperCase();
+    final monthStr = DateFormat('MMM').format(_now).toUpperCase();
+    final dateNumStr = DateFormat('dd').format(_now);
     final family = widget.theme.fontFamily ?? 'BebasNeue';
+    final isBebas = family == 'BebasNeue';
+    final digitHeight = isBebas ? 0.88 : 0.98;
+    final dim = widget.theme.clampedDim;
+    final railSecondary = widget.theme.secondaryAccent.withValues(
+      alpha: (0.85 * dim).clamp(0.24, 0.85),
+    );
 
-    return FittedBox(
-      fit: BoxFit.contain,
+    final stackedDigits = IntrinsicWidth(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: widget.theme.crossAxisAlignment,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                hourStr,
-                style: TextStyle(
-                  fontFamily: family,
-                  color: widget.theme.effectivePrimary,
-                  fontSize: 184,
-                  height: 0.9,
-                  letterSpacing: 4.0,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(
-                ':$minStr${widget.showSeconds ? ':$secStr' : ''}',
-                style: TextStyle(
-                  fontFamily: family,
-                  color: widget.theme.effectiveSecondary,
-                  fontSize: 184,
-                  height: 0.9,
-                  letterSpacing: 4.0,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              if (amPm != null) ...[
-                const SizedBox(width: 12),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
-                  child: Text(
-                    amPm,
-                    style: TextStyle(
-                      fontFamily: family,
-                      color: widget.theme.subtleText,
-                      fontSize: 38,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
           Text(
-            dateStr,
-            textAlign: widget.theme.textAlign,
+            hourStr,
             style: TextStyle(
-              fontFamily: widget.theme.fontFamily,
-              color: widget.theme.subtleText,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 4.0,
+              fontFamily: family,
+              color: widget.theme.effectivePrimary,
+              fontSize: 138,
+              fontWeight: FontWeight.w400,
+              height: digitHeight,
+              letterSpacing: 2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          SizedBox(height: isBebas ? 4 : 6),
+          Container(
+            height: 1.5,
+            color: widget.theme.hairlineBorder,
+          ),
+          SizedBox(height: isBebas ? 6 : 8),
+          Text(
+            minStr,
+            style: TextStyle(
+              fontFamily: family,
+              color: widget.theme.effectiveSecondary,
+              fontSize: 138,
+              fontWeight: FontWeight.w400,
+              height: digitHeight,
+              letterSpacing: 2,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
+      ),
+    );
+
+    final dateRail = ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 52),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (amPm != null) ...[
+            Text(
+              amPm,
+              style: TextStyle(
+                fontFamily: family,
+                color: widget.theme.effectivePrimary,
+                fontSize: 22,
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Text(
+            dayStr,
+            style: TextStyle(
+              fontFamily: 'JetBrainsMono',
+              color: railSecondary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 3,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            monthStr,
+            style: TextStyle(
+              fontFamily: 'JetBrainsMono',
+              color: widget.theme.effectivePrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 3,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            dateNumStr,
+            style: TextStyle(
+              fontFamily: 'JetBrainsMono',
+              color: railSecondary,
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (widget.showSeconds) ...[
+            const SizedBox(height: 12),
+            Text(
+              ':$secStr',
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                color: widget.theme.effectivePrimary,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return FittedBox(
+      fit: BoxFit.contain,
+      alignment: widget.theme.fittedAlignment,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            stackedDigits,
+            const SizedBox(width: 24),
+            Container(
+              width: 1.5,
+              height: 210,
+              color: widget.theme.hairlineBorder,
+            ),
+            const SizedBox(width: 24),
+            dateRail,
+          ],
+        ),
       ),
     );
   }

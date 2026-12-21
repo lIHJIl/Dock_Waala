@@ -128,7 +128,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('0'), findsOneWidget);
+    expect(find.text('07'), findsOneWidget);
+    expect(find.text('36'), findsWidgets);
 
     await tester.pumpWidget(
       MaterialApp(

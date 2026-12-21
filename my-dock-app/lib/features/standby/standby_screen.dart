@@ -5,6 +5,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../core/display/display_mode_controller.dart';
 import '../../core/storage/dock_preferences.dart';
 import '../../core/theme/amoled_theme.dart';
+import '../../core/theme/studio_surface_theme.dart';
 import '../../core/widgets/oled_burn_in_grid.dart';
 import '../../core/widgets/oled_burn_in_guard.dart';
 import '../battery/battery_pill.dart';
@@ -215,14 +216,14 @@ class _StandbyScreenState extends State<StandbyScreen> {
       final delta = clamped - currentReal;
       _pageController.animateToPage(
         currentVirtual + delta,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 260),
+        curve: const Cubic(0.23, 1.0, 0.32, 1.0),
       );
     } else {
       _pageController.animateToPage(
         clamped,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 260),
+        curve: const Cubic(0.23, 1.0, 0.32, 1.0),
       );
     }
   }
@@ -263,15 +264,34 @@ class _StandbyScreenState extends State<StandbyScreen> {
     final activeFaceId = HomePageRegistry.isToolPage(activePageId)
         ? HomePageRegistry.fallbackClockId
         : activePageId;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => CustomizationStudio(
+      PageRouteBuilder<void>(
+        transitionDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+        reverseTransitionDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+        pageBuilder: (_, _, _) => CustomizationStudio(
           initialSettings: _settings,
           activeFaceId: activeFaceId,
           initialTab: initialTab,
           onChanged: _onSettingsChanged,
           onAnimate: _displayController.boost,
         ),
+        transitionsBuilder: (_, animation, _, child) {
+          if (reduceMotion) return child;
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.98, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
@@ -309,16 +329,24 @@ class _StandbyScreenState extends State<StandbyScreen> {
       );
     }
     if (pageId == HomePageRegistry.standbyPageId) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-        child: StandBySplitScreen(
-          theme: theme,
-          is24Hour: _settings.is24Hour,
-          showSeconds: _settings.showSeconds,
-          weatherEnabled: _settings.weatherEnabled,
-          weatherCity: _settings.weatherCity,
-          tempUnit: _settings.tempUnit,
-          pomodoroController: _pomodoroController,
+      return Center(
+        child: AnimatedScale(
+          key: const ValueKey<String>('standby_focus_scale'),
+          scale: focusScale,
+          duration: scaleDuration,
+          curve: scaleCurve,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+            child: StandBySplitScreen(
+              theme: theme,
+              is24Hour: _settings.is24Hour,
+              showSeconds: _settings.showSeconds,
+              weatherEnabled: _settings.weatherEnabled,
+              weatherCity: _settings.weatherCity,
+              tempUnit: _settings.tempUnit,
+              pomodoroController: _pomodoroController,
+            ),
+          ),
         ),
       );
     }
@@ -363,6 +391,7 @@ class _StandbyScreenState extends State<StandbyScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = _settings.toTheme();
+    final surface = StudioSurfaceTheme.fromAmoled(theme, context);
     final itemCount = (_settings.infiniteScrollEnabled && _pageCount > 1)
         ? _pageCount * _infiniteMultiplier
         : _pageCount;
@@ -443,8 +472,8 @@ class _StandbyScreenState extends State<StandbyScreen> {
                                   final scale = 1.0 - (distance * 0.05);
                                   return Transform.scale(
                                     scale: scale,
-                                    child: FadeTransition(
-                                      opacity: AlwaysStoppedAnimation(opacity),
+                                    child: Opacity(
+                                      opacity: opacity,
                                       child: content,
                                     ),
                                   );
@@ -459,8 +488,10 @@ class _StandbyScreenState extends State<StandbyScreen> {
                             left: 24,
                             child: AnimatedOpacity(
                               key: const ValueKey<String>('page_dots_opacity'),
-                              opacity: _dotsVisible ? 1.0 : 0.0,
-                              duration: const Duration(milliseconds: 280),
+                              opacity:
+                                  (_dotsVisible || _toolbarVisible) ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 240),
+                              curve: const Cubic(0.23, 1.0, 0.32, 1.0),
                               child: IgnorePointer(
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -498,94 +529,158 @@ class _StandbyScreenState extends State<StandbyScreen> {
                   Positioned(
                     top: 12,
                     right: 20,
-                    child: AnimatedOpacity(
-                      opacity: _toolbarVisible ? 1.0 : 0.0,
-                      duration: const Duration(milliseconds: 220),
-                      child: IgnorePointer(
-                        ignoring: !_toolbarVisible,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0A0A0A),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: theme.hairlineBorder),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_splitScreenPageIndex >= 0)
-                                IconButton(
-                                  tooltip: 'Split-Screen StandBy',
-                                  icon: Icon(
-                                    Icons.view_column_outlined,
-                                    color: _settings.clockFaceIndex ==
-                                            _splitScreenPageIndex
-                                        ? theme.effectiveAccent
-                                        : theme.subtleText,
-                                    size: 20,
-                                  ),
-                                  onPressed: () {
-                                    _animateToRealPage(_splitScreenPageIndex);
-                                    _revealToolbar();
-                                  },
-                                ),
-                              if (_pomodoroPageIndex >= 0)
-                                IconButton(
-                                  tooltip: 'Focus Timer',
-                                  icon: Icon(
-                                    Icons.timer_outlined,
-                                    color: _settings.clockFaceIndex ==
-                                            _pomodoroPageIndex
-                                        ? theme.effectiveAccent
-                                        : theme.subtleText,
-                                    size: 20,
-                                  ),
-                                  onPressed: () {
-                                    _animateToRealPage(_pomodoroPageIndex);
-                                    _revealToolbar();
-                                  },
-                                ),
-                              IconButton(
-                                tooltip: 'Home Pages',
-                                icon: Icon(
-                                  Icons.view_carousel_rounded,
-                                  color: theme.subtleText,
-                                  size: 20,
-                                ),
-                                onPressed: () => _openSettingsSheet(
-                                  initialTab: StudioTab.pages,
-                                ),
+                    child: RepaintBoundary(
+                      child: AnimatedScale(
+                        scale: _toolbarVisible ? 1.0 : 0.96,
+                        alignment: Alignment.topRight,
+                        duration: const Duration(milliseconds: 200),
+                        curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+                        child: AnimatedOpacity(
+                          opacity: _toolbarVisible ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 200),
+                          curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+                          child: IgnorePointer(
+                            ignoring: !_toolbarVisible,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
                               ),
-                              IconButton(
-                                tooltip: 'Quick Dim',
-                                icon: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: Icon(
-                                    _settings.dimOpacity <= 0.5
-                                        ? Icons.brightness_low_rounded
-                                        : Icons.brightness_high_rounded,
-                                    key: ValueKey<bool>(
-                                      _settings.dimOpacity <= 0.5,
+                              decoration: BoxDecoration(
+                                color: surface.card,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(color: surface.cardBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_splitScreenPageIndex >= 0)
+                                    Semantics(
+                                      selected: _settings.clockFaceIndex ==
+                                          _splitScreenPageIndex,
+                                      child: IconButton(
+                                        tooltip: 'Split-Screen StandBy',
+                                        constraints: const BoxConstraints(
+                                          minWidth: 48,
+                                          minHeight: 48,
+                                        ),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor:
+                                              _settings.clockFaceIndex ==
+                                                      _splitScreenPageIndex
+                                                  ? surface.activeFill
+                                                  : Colors.transparent,
+                                        ),
+                                        icon: Icon(
+                                          Icons.view_column_outlined,
+                                          color: _settings.clockFaceIndex ==
+                                                  _splitScreenPageIndex
+                                              ? surface.activeForeground
+                                              : surface.textSecondary,
+                                          size: 20,
+                                        ),
+                                        onPressed: () {
+                                          HapticFeedback.selectionClick();
+                                          _animateToRealPage(
+                                              _splitScreenPageIndex);
+                                          _revealToolbar();
+                                        },
+                                      ),
                                     ),
-                                    color: theme.subtleText,
-                                    size: 20,
+                                  if (_pomodoroPageIndex >= 0)
+                                    Semantics(
+                                      selected: _settings.clockFaceIndex ==
+                                          _pomodoroPageIndex,
+                                      child: IconButton(
+                                        tooltip: 'Focus Timer',
+                                        constraints: const BoxConstraints(
+                                          minWidth: 48,
+                                          minHeight: 48,
+                                        ),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor:
+                                              _settings.clockFaceIndex ==
+                                                      _pomodoroPageIndex
+                                                  ? surface.activeFill
+                                                  : Colors.transparent,
+                                        ),
+                                        icon: Icon(
+                                          Icons.timer_outlined,
+                                          color: _settings.clockFaceIndex ==
+                                                  _pomodoroPageIndex
+                                              ? surface.activeForeground
+                                              : surface.textSecondary,
+                                          size: 20,
+                                        ),
+                                        onPressed: () {
+                                          HapticFeedback.selectionClick();
+                                          _animateToRealPage(_pomodoroPageIndex);
+                                          _revealToolbar();
+                                        },
+                                      ),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Home Pages',
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
+                                    icon: Icon(
+                                      Icons.view_carousel_rounded,
+                                      color: surface.textSecondary,
+                                      size: 20,
+                                    ),
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      _openSettingsSheet(
+                                        initialTab: StudioTab.pages,
+                                      );
+                                    },
                                   ),
-                                ),
-                                onPressed: _toggleQuickDim,
+                                  IconButton(
+                                    tooltip: 'Quick Dim',
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
+                                    icon: AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      child: Icon(
+                                        _settings.dimOpacity <= 0.5
+                                            ? Icons.brightness_low_rounded
+                                            : Icons.brightness_high_rounded,
+                                        key: ValueKey<bool>(
+                                          _settings.dimOpacity <= 0.5,
+                                        ),
+                                        color: surface.textSecondary,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      _toggleQuickDim();
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Settings',
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
+                                    icon: Icon(
+                                      Icons.tune_rounded,
+                                      color: surface.accent,
+                                      size: 20,
+                                    ),
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      _openSettingsSheet();
+                                    },
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                tooltip: 'Settings',
-                                icon: Icon(
-                                  Icons.tune_rounded,
-                                  color: theme.effectiveAccent,
-                                  size: 20,
-                                ),
-                                onPressed: _openSettingsSheet,
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),

@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/amoled_theme.dart';
 import 'clock_tick_scheduler.dart';
 
-/// Material 3 expressive-inspired clock face adapted for #000000 AMOLED safety.
+/// Material 3 Expressive-inspired AMOLED clock: asymmetric stadium capsule
+/// for `HH` paired with a slightly rotated soft squircle for `MM`.
+/// Uses thin dim-scaled outlines on pure `#000000` for burn-in safety.
 class MaterialExpressiveClock extends StatefulWidget {
   final AmoledTheme theme;
   final bool is24Hour;
@@ -59,109 +61,154 @@ class _MaterialExpressiveClockState extends State<MaterialExpressiveClock> {
 
   @override
   Widget build(BuildContext context) {
-    final hourValue = widget.is24Hour
+    final hourVal = widget.is24Hour
         ? _now.hour
         : (_now.hour % 12 == 0 ? 12 : _now.hour % 12);
-    final hourStr = hourValue.toString().padLeft(2, '0');
+    final hourStr = hourVal.toString().padLeft(2, '0');
     final minStr = _now.minute.toString().padLeft(2, '0');
     final secStr = _now.second.toString().padLeft(2, '0');
-    final dateStr = DateFormat('EEE, MMM d').format(_now);
+    final amPm = widget.is24Hour ? null : DateFormat('a').format(_now);
+    final dateStr = DateFormat('EEE · d MMM').format(_now).toUpperCase();
     final family = widget.theme.fontFamily ?? 'JetBrainsMono';
+    final dim = widget.theme.clampedDim;
+    final primaryBorder = widget.theme.accentColor.withValues(
+      alpha: (0.34 * dim).clamp(0.12, 0.38),
+    );
+    final secondaryBorder = widget.theme.secondaryAccent.withValues(
+      alpha: (0.34 * dim).clamp(0.12, 0.38),
+    );
+    final badgeText = widget.theme.secondaryAccent.withValues(
+      alpha: (0.85 * dim).clamp(0.25, 0.85),
+    );
 
     return FittedBox(
       fit: BoxFit.contain,
-      child: Row(
+      alignment: widget.theme.fittedAlignment,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: widget.theme.crossAxisAlignment,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
-            decoration: BoxDecoration(
-              color: widget.theme.effectivePrimary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(36),
-              border: Border.all(
-                color: widget.theme.effectivePrimary.withValues(alpha: 0.35),
-                width: 1.5,
-              ),
-            ),
-            child: Text(
-              hourStr,
-              style: TextStyle(
-                fontFamily: family,
-                color: widget.theme.effectivePrimary,
-                fontSize: 108,
-                fontWeight: FontWeight.w700,
-                height: 1.0,
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
-            decoration: BoxDecoration(
-              color: widget.theme.effectiveSecondary.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(36),
-              border: Border.all(
-                color: widget.theme.effectiveSecondary.withValues(alpha: 0.30),
-                width: 1.5,
-              ),
-            ),
-            child: Text(
-              minStr,
-              style: TextStyle(
-                fontFamily: family,
-                color: widget.theme.effectiveSecondary,
-                fontSize: 108,
-                fontWeight: FontWeight.w400,
-                height: 1.0,
-              ),
-            ),
-          ),
-          const SizedBox(width: 20),
-          Column(
+          Row(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: widget.theme.crossAxisAlignment,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (!widget.is24Hour)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: widget.theme.effectiveSecondary.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14),
+              // Stadium capsule for Hours
+              ConstrainedBox(
+                constraints:
+                    const BoxConstraints(minWidth: 164, minHeight: 156),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 20,
                   ),
+                  decoration: BoxDecoration(
+                    color: AmoledTheme.canvasBlack,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: primaryBorder, width: 1.5),
+                  ),
+                  alignment: Alignment.center,
                   child: Text(
-                    DateFormat('a').format(_now),
+                    hourStr,
                     style: TextStyle(
                       fontFamily: family,
-                      color: widget.theme.effectiveSecondary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      color: widget.theme.effectivePrimary,
+                      fontSize: 102,
+                      fontWeight: FontWeight.w800,
+                      height: 1.0,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
-              if (widget.showSeconds) ...[
-                const SizedBox(height: 10),
-                Text(
-                  secStr,
-                  style: TextStyle(
-                    fontFamily: family,
-                    color: widget.theme.subtleText,
-                    fontSize: 28,
+              ),
+              const SizedBox(width: 14),
+              // Rotated soft squircle for Minutes
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Transform.rotate(
+                  angle: 0.04,
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minWidth: 164, minHeight: 156),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 20,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AmoledTheme.canvasBlack,
+                        borderRadius: BorderRadius.circular(32),
+                        border: Border.all(color: secondaryBorder, width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        minStr,
+                        style: TextStyle(
+                          fontFamily: family,
+                          color: widget.theme.effectiveSecondary,
+                          fontSize: 102,
+                          fontWeight: FontWeight.w800,
+                          height: 1.0,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Text(
-                dateStr,
-                textAlign: widget.theme.textAlign,
-                style: TextStyle(
-                  fontFamily: widget.theme.fontFamily,
-                  color: widget.theme.subtleText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            decoration: BoxDecoration(
+              color: AmoledTheme.canvasBlack,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: widget.theme.hairlineBorder, width: 1.2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  dateStr,
+                  style: TextStyle(
+                    fontFamily: family,
+                    color: badgeText,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 2.2,
+                  ),
+                ),
+                if (amPm != null) ...[
+                  const SizedBox(width: 12),
+                  Text(
+                    amPm,
+                    style: TextStyle(
+                      fontFamily: family,
+                      color: widget.theme.effectivePrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ],
+                if (widget.showSeconds) ...[
+                  const SizedBox(width: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44),
+                    child: Text(
+                      ':$secStr',
+                      style: TextStyle(
+                        fontFamily: family,
+                        color: widget.theme.effectivePrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),

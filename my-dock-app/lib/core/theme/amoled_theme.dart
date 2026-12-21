@@ -77,6 +77,19 @@ class AmoledTheme {
 
   double get _clampedDim => dimOpacity.clamp(0.2, 1.0);
 
+  double get clampedDim => _clampedDim;
+
+  Alignment get fittedAlignment {
+    switch (alignment) {
+      case ClockAlignment.left:
+        return Alignment.centerLeft;
+      case ClockAlignment.center:
+        return Alignment.center;
+      case ClockAlignment.right:
+        return Alignment.centerRight;
+    }
+  }
+
   Color get effectiveAccent => accentColor.withValues(alpha: _clampedDim);
 
   Color get effectivePrimary => effectiveAccent;
