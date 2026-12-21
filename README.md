@@ -92,8 +92,6 @@ Dock_Waala/
 │   └── pubspec.yaml             # Version 0.4.7+17 (Display: 0.4.3.2), Dart SDK ^3.14.3
 ├── SPEC.md                      # Clean-room functional specification
 ├── CONTEXT.md                   # AI agent workspace & toolchain guide
-├── BUGS.md                      # Resolved bug log & root-cause notes
-├── FUTURE_FEATURES.md           # Planned enhancements
 └── LICENSE                      # MIT License
 ```
 
@@ -144,6 +142,4 @@ flutter build apk --release
 
 * [`SPEC.md`](SPEC.md) — Clean-room functional specification and local persistence schema
 * [`CONTEXT.md`](CONTEXT.md) — Workspace map, toolchain setup, and phased version history
-* [`BUGS.md`](BUGS.md) — Resolved bug notes
-* [`FUTURE_FEATURES.md`](FUTURE_FEATURES.md) — Upcoming feature backlog
 * Licensed under the [MIT License](LICENSE)

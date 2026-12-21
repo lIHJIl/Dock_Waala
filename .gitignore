@@ -53,4 +53,9 @@ my-dock-app/README.md
 .DS_Store
 Thumbs.db
 **/coverage/
-FUTURE_FEATURES.md  
+
+# Local planning, audit & thinking notes (not for GitHub)
+Audit *.md
+BUGS.md
+FUTURE_FEATURES.md
+UI_FIX.md
