@@ -12,21 +12,27 @@ Designed for phones sitting on a desk stand or nightstand, **Dock Waala** render
 
 ## Features
 
-### 7 AMOLED-Safe Clock Faces
-Swipe horizontally across 9 full-screen landscape pages (7 clock faces + Pomodoro + Split-Screen):
+### 13 AMOLED-Safe Clock Faces & Custom Home Pages
+Arrange your standby pages Android-launcher-style (`HomePagesEditor` with `Wrap` grid, 6-dot drag reordering, and live mini-preview picker) across 13 clock faces plus Pomodoro & StandBy Split-Screen:
 1. **Minimal Digital** — Clean monospace clock (`JetBrainsMono`) with date
 2. **Retro Flip** — 3D split-flap flip clock animation
-3. **Bold Condensed** — High-contrast condensed display (`BebasNeue`)
-4. **Retro Pixel** — Crisp pixel-matrix clock (`Silkscreen`)
+3. **Bold Condensed** — Stacked editorial poster display (`BebasNeue`)
+4. **Retro Pixel** — Crisp `5×7` LED pixel-matrix clock (`Silkscreen`)
 5. **Analog Dial** — Custom-painted minimalist analog watch face
-6. **Material 3** — Expressive Material clock layout
-7. **Liquid Glass** — Translucent glass-styled standby face
+6. **Material 3** — Burn-in-safe outlined stadium & squircle clock
+7. **Liquid Glass** — Specular-rimmed translucent standby face
+8. **Year in Pixels** — 365/366-day progress dot grid with year & month rings
+9. **Roman Analog** — Classic dial with Roman numerals & Roman year
+10. **Tilted Bold** — Kinetic `±0.10 rad` tilted dual-layer display
+11. **Weather Dashboard** — Moon phase, sunrise/sunset arc & extended weather
+12. **HUD Clock** — Spaceship-style live battery, net speed, RAM, storage & FPS telemetry
+13. **Pac-Man** — Classic arcade marquee pill with animated Pac-Man chomp transitions
 
 ### OLED Burn-In Protection
 * **True-Black `#000000` Canvas:** OLED subpixels remain completely off for background areas.
 * **Periodic Pixel Shift (`OledBurnInGuard`):** Smoothly shifts the entire stage within a bounded `±12dp` range on a configurable interval (default `60s`).
 * **Subtle Burn-In Grid (`OledBurnInGrid`):** Optional ultra-faint pixel grid overlay.
-* **Night Dimming & Accents:** Adjustable dim opacity (`25%–100%`) and 5 AMOLED accent presets (*Pure White*, *Warm Amber*, *Cyan*, *Emerald*, *Crimson*).
+* **Night Dimming & Accents:** Adjustable dim opacity (`25%–100%`) and categorized AMOLED palettes (*Soft*, *Pastels*, *Saturated*, *Neon*, plus *Randomise* & *Refresh daily*) with per-face overrides in `CustomizationStudio`.
 
 ### Pomodoro Focus Timer
 * Dedicated full-screen **Pomodoro Ring** (`CustomPainter`) with `Work`, `Short Break`, and `Long Break` phases.

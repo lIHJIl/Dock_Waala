@@ -84,7 +84,9 @@ class HomePagesEditor extends StatelessWidget {
             initialPageIndex: initialPageIndex,
             settings: settings,
             onAssignFace: (pageIndex, faceId) {
-              final updated = List<String>.from(settings.resolvedHomePageIds);
+              // Use the dialog's `pages` snapshot instead of `this.settings`,
+              // because `_addPage` calls `_openPicker` before the parent rebuilds.
+              final updated = List<String>.from(pages);
               if (pageIndex >= 0 && pageIndex < updated.length) {
                 updated[pageIndex] = faceId;
                 _updatePages(updated);
@@ -114,102 +116,117 @@ class HomePagesEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pages = settings.resolvedHomePageIds;
+    final activePage = settings.clockFaceIndex.clamp(0, pages.length - 1);
     final theme = settings.toTheme();
     final surface = StudioSurfaceTheme.fromAmoled(theme, context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final wrapGrid = Wrap(
+      spacing: 12,
+      runSpacing: 12,
       children: [
-        Row(
-          children: [
-            Text(
-              'Home Pages (${pages.length})',
-              style: TextStyle(
-                color: surface.textPrimary,
-                fontSize: 19,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Press & hold a page to pick face',
-                textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: surface.accent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+        for (var index = 0; index < pages.length; index++)
+          DragTarget<int>(
+            key: ValueKey('editor_page_${index}_${pages[index]}'),
+            onWillAcceptWithDetails: (details) => details.data != index,
+            onAcceptWithDetails: (details) =>
+                _reorderPages(details.data, index),
+            builder: (context, candidateData, rejectedData) {
+              final isDropTarget = candidateData.isNotEmpty;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: isDropTarget
+                      ? Border.all(color: surface.activeBorder, width: 1.5)
+                      : null,
                 ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 196,
-          child: ReorderableListView.builder(
-            scrollDirection: Axis.horizontal,
-            buildDefaultDragHandles: false,
-            onReorderStart: (_) {
-              HapticFeedback.mediumImpact();
-              onAnimate?.call();
-            },
-            onReorderItem: _reorderPages,
-            proxyDecorator: (child, index, animation) {
-              return AnimatedBuilder(
-                animation: animation,
-                builder: (context, child) {
-                  final t = Curves.easeOut.transform(animation.value);
-                  return Transform.scale(
-                    scale: 1.0 + 0.04 * t,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: surface.activeBorder,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: child,
-                      ),
-                    ),
-                  );
-                },
-                child: child,
-              );
-            },
-            footer: _AddPageCard(
-              surface: surface,
-              onTap: () => _addPage(context),
-            ),
-            itemCount: pages.length,
-            itemBuilder: (context, index) {
-              final pageId = pages[index];
-              return Padding(
-                key: ValueKey('editor_page_${index}_$pageId'),
-                padding: const EdgeInsets.only(right: 12),
                 child: _PageOverviewCard(
                   pageIndex: index,
                   totalPages: pages.length,
-                  pageId: pageId,
+                  isActive: index == activePage,
+                  pageId: pages[index],
                   settings: settings,
                   surface: surface,
                   onLongPress: () {
                     HapticFeedback.mediumImpact();
                     _openPicker(context, pages, index);
                   },
-                  onRemove:
-                      pages.length > 1 ? () => _removePage(index) : null,
+                  onRemove: pages.length > 1 ? () => _removePage(index) : null,
                 ),
               );
             },
           ),
+        _AddPageCard(
+          surface: surface,
+          onTap: () => _addPage(context),
         ),
       ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Home Pages (${pages.length})',
+                  style: TextStyle(
+                    color: surface.textPrimary,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surface.activeFill,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: surface.activeBorder),
+                  ),
+                  child: Text(
+                    'Page ${activePage + 1} / ${pages.length}',
+                    style: TextStyle(
+                      color: surface.activeForeground,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Press & hold a page to pick face',
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: surface.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (constraints.hasBoundedHeight)
+              Expanded(
+                child: SingleChildScrollView(
+                  child: wrapGrid,
+                ),
+              )
+            else
+              wrapGrid,
+          ],
+        );
+      },
     );
   }
 }
@@ -217,6 +234,7 @@ class HomePagesEditor extends StatelessWidget {
 class _PageOverviewCard extends StatefulWidget {
   final int pageIndex;
   final int totalPages;
+  final bool isActive;
   final String pageId;
   final DockSettings settings;
   final StudioSurfaceTheme surface;
@@ -226,6 +244,7 @@ class _PageOverviewCard extends StatefulWidget {
   const _PageOverviewCard({
     required this.pageIndex,
     required this.totalPages,
+    required this.isActive,
     required this.pageId,
     required this.settings,
     required this.surface,
@@ -259,11 +278,17 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
         curve: Curves.easeOut,
         child: Container(
           width: 154,
+          height: 184,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: widget.surface.card,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: widget.surface.cardBorder),
+            border: Border.all(
+              color: widget.isActive
+                  ? widget.surface.activeBorder
+                  : widget.surface.cardBorder,
+              width: widget.isActive ? 1.4 : 1.0,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -324,33 +349,72 @@ class _PageOverviewCardState extends State<_PageOverviewCard> {
               ),
               const SizedBox(height: 4),
               Center(
-                child: ReorderableDragStartListener(
-                  index: widget.pageIndex,
-                  child: Tooltip(
-                    message: 'Drag to reorder page ${widget.pageIndex + 1}',
-                    child: Container(
-                      key: ValueKey('drag_handle_${widget.pageIndex}'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: widget.surface.track,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Transform.rotate(
-                        angle: math.pi / 2,
-                        child: Icon(
-                          Icons.drag_indicator_rounded,
-                          size: 16,
-                          color: widget.surface.textSecondary,
+                child: Draggable<int>(
+                  data: widget.pageIndex,
+                  onDragStarted: () => HapticFeedback.mediumImpact(),
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Opacity(
+                      opacity: 0.9,
+                      child: Container(
+                        width: 154,
+                        height: 184,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: widget.surface.card,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: widget.surface.activeBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Page ${widget.pageIndex + 1} · $label',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: widget.surface.textPrimary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
+                  childWhenDragging: Opacity(
+                    opacity: 0.4,
+                    child: _buildDragHandle(),
+                  ),
+                  child: _buildDragHandle(),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDragHandle() {
+    return Tooltip(
+      message: 'Drag to reorder page ${widget.pageIndex + 1}',
+      child: Container(
+        key: ValueKey('drag_handle_${widget.pageIndex}'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 3,
+        ),
+        decoration: BoxDecoration(
+          color: widget.surface.track,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Transform.rotate(
+          angle: math.pi / 2,
+          child: Icon(
+            Icons.drag_indicator_rounded,
+            size: 16,
+            color: widget.surface.textSecondary,
           ),
         ),
       ),
@@ -373,7 +437,8 @@ class _AddPageCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        width: 106,
+        width: 154,
+        height: 184,
         decoration: BoxDecoration(
           color: surface.card,
           borderRadius: BorderRadius.circular(14),

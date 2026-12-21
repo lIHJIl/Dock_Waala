@@ -1,7 +1,7 @@
 # Clean-Room Functional Specification (`SPEC.md`)
 
 **Target Stack:** Flutter (Android 10+ / API 29+)  
-**Current Version:** `0.4.3.1` (`pubspec.yaml`: `0.4.6+16`)  
+**Current Version:** `0.4.3.2` (`pubspec.yaml`: `0.4.7+17`)  
 **Reference Studied:** Focus Dock (`com.rishukumarcodes.Standbyclock`, v5.2.5)
 
 > **Clean-Room Policy:** This specification documents the *functional mechanics* observed in the decompiled reference APK (`decompiled/`). Zero proprietary code, branding, fonts, images, ads, analytics, or billing SDKs are carried over.
