@@ -85,35 +85,43 @@ class _BatteryPillState extends State<BatteryPill> {
   @override
   Widget build(BuildContext context) {
     final label = _level != null ? '$_level%' : '--%';
+    final semanticLabel = _level != null
+        ? 'Battery $_level percent${_isCharging ? ', charging' : ''}'
+        : 'Battery level unknown';
     final color = _isCharging
-        ? const Color(0xFF00E676).withValues(alpha: widget.theme.dimOpacity)
+        ? widget.theme.effectivePrimary
         : widget.theme.subtleText;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AmoledTheme.canvasBlack,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: widget.theme.hairlineBorder,
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(_batteryIcon(), size: 16, color: color),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    return Semantics(
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: AmoledTheme.canvasBlack,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: widget.theme.hairlineBorder,
+              width: 1,
             ),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_batteryIcon(), size: 16, color: color),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

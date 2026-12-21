@@ -67,6 +67,7 @@ class _MediaWidgetCardState extends State<MediaWidgetCard> {
       ),
       child: !_hasPermission
           ? InkWell(
+              borderRadius: BorderRadius.circular(20),
               onTap: _bridge.openPermissionSettings,
               child: Row(
                 children: [
@@ -127,7 +128,7 @@ class _MediaWidgetCardState extends State<MediaWidgetCard> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: widget.theme.effectiveAccent,
-                          fontSize: 14,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -137,7 +138,7 @@ class _MediaWidgetCardState extends State<MediaWidgetCard> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: widget.theme.subtleText,
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                     ],
@@ -147,13 +148,17 @@ class _MediaWidgetCardState extends State<MediaWidgetCard> {
                   tooltip: 'Previous Track',
                   icon: Icon(
                     Icons.skip_previous_rounded,
-                    color: widget.theme.subtleText,
+                    color: _info != null
+                        ? widget.theme.subtleText
+                        : widget.theme.subtleText.withValues(alpha: 0.35),
                     size: 20,
                   ),
-                  onPressed: () async {
-                    await _bridge.previous();
-                    await _refresh();
-                  },
+                  onPressed: _info == null
+                      ? null
+                      : () async {
+                          await _bridge.previous();
+                          await _refresh();
+                        },
                 ),
                 IconButton(
                   tooltip: 'Play or Pause',
@@ -161,25 +166,33 @@ class _MediaWidgetCardState extends State<MediaWidgetCard> {
                     _info?.isPlaying == true
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
-                    color: widget.theme.effectiveAccent,
+                    color: _info != null
+                        ? widget.theme.effectiveAccent
+                        : widget.theme.subtleText.withValues(alpha: 0.35),
                     size: 24,
                   ),
-                  onPressed: () async {
-                    await _bridge.playPause();
-                    await _refresh();
-                  },
+                  onPressed: _info == null
+                      ? null
+                      : () async {
+                          await _bridge.playPause();
+                          await _refresh();
+                        },
                 ),
                 IconButton(
                   tooltip: 'Next Track',
                   icon: Icon(
                     Icons.skip_next_rounded,
-                    color: widget.theme.subtleText,
+                    color: _info != null
+                        ? widget.theme.subtleText
+                        : widget.theme.subtleText.withValues(alpha: 0.35),
                     size: 20,
                   ),
-                  onPressed: () async {
-                    await _bridge.next();
-                    await _refresh();
-                  },
+                  onPressed: _info == null
+                      ? null
+                      : () async {
+                          await _bridge.next();
+                          await _refresh();
+                        },
                 ),
               ],
             ),

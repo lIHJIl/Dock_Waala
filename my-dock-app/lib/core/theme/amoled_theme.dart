@@ -75,7 +75,7 @@ class AmoledTheme {
     this.alignment = ClockAlignment.center,
   });
 
-  double get _clampedDim => dimOpacity.clamp(0.2, 1.0);
+  double get _clampedDim => dimOpacity.clamp(0.25, 1.0);
 
   double get clampedDim => _clampedDim;
 
@@ -97,7 +97,7 @@ class AmoledTheme {
   Color get effectiveSecondary => secondaryAccent.withValues(alpha: _clampedDim);
 
   Color get subtleText =>
-      secondaryAccent.withValues(alpha: (0.72 * _clampedDim).clamp(0.18, 0.78));
+      secondaryAccent.withValues(alpha: (0.82 * _clampedDim).clamp(0.22, 0.82));
 
   Color get hairlineBorder =>
       accentColor.withValues(alpha: (0.18 * _clampedDim).clamp(0.08, 0.28));

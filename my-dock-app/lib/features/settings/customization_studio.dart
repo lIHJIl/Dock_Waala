@@ -1004,7 +1004,7 @@ class _CustomizationStudioState extends State<CustomizationStudio> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Dock Waala · ver 0.4.2.2',
+          'Dock Waala · ver 0.4.3.1',
           style: TextStyle(
             color: surface.textSecondary,
             fontSize: 12,

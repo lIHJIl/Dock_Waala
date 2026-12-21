@@ -34,7 +34,7 @@ Dock_Waala/
     │   ├── main.dart            # App entry -> StandbyScreen
     │   ├── core/                # display/, storage/dock_preferences.dart, theme/amoled_theme.dart, widgets/ (OledBurnInGuard & OledBurnInGrid)
     │   └── features/            # battery/, clock/ (ClockFaceRegistry, ClockTickScheduler + 12 clock faces), media/, pomodoro/, settings/, standby/, stats/ (PerformanceStatsFace), weather/
-    ├── test/                    # Unit & widget tests (25 test suites, 46 tests)
+    ├── test/                    # Unit & widget tests (26 test suites, 48 tests)
     └── pubspec.yaml             # material_ui, wakelock_plus, battery_plus, intl, shared_preferences, http
 ```
 
@@ -59,7 +59,7 @@ If a fresh shell session does not have these on `PATH`, prepend them explicitly:
 3. **PowerShell `sdkmanager` Semicolons:** If invoking `sdkmanager.bat` from PowerShell, wrap it in `cmd /c` so package IDs containing `;` (e.g., `"platforms;android-36"`) are not split.
 4. **Adaptive Refresh & Idle Ticking:** Clock faces use `ClockTickScheduler` (minute-aligned when `showSeconds == false` so LTPO/AMOLED screens settle cleanly with zero redraws for ~59.9s). `DisplayModeController` boosts to `'high'` on touch for 3s and returns to `'auto'` (`preferredDisplayModeId = 0`).
 5. **Debug Builds by Default:** Run `flutter build apk --debug` during iteration unless a release build is explicitly requested.
-6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = feature chapter (`4` = UI_FIX & Clock Differentiation), `z` = completed phase (`2.2`). Current display version: **`0.4.2.2`** (`pubspec.yaml` uses numeric SemVer `0.4.5+15` for Gradle compatibility). Update after every phase.
+6. **Version Naming (`ver x.y.z`):** `x` = major release, `y` = feature chapter (`4` = UI_FIX & Polish), `z` = completed phase (`3.1`). Current display version: **`0.4.3.1`** (`pubspec.yaml` uses numeric SemVer `0.4.6+16` for Gradle compatibility). Update after every phase.
 7. **Visual Design Preview First:** For any new clock face, theme, or UI design, always render an inline HTML visual preview (`generative_ui` / `<agent-embed>`) and iterate on it until the user is satisfied before writing Flutter code.
 8. **Feature-Focused Multi-Phased Versions:** From Chapter 3 onward, each version focuses on a single feature, implemented across multiple small phases (Design Preview → Core/Data → UI/Motion → Polish & Tests) for quality.
 
@@ -82,6 +82,8 @@ flutter build apk --debug
 * **Phase 4 (Complete):** `ClockFaceRegistry` + 5 new AMOLED-safe faces (`BoldCondensedClock`, `PixelMatrixClock`, `AnalogDialClock`, `MaterialExpressiveClock`, `LiquidGlassClock`).
 * **Phase 5 (Complete):** Pomodoro focus timer (`PomodoroController` state machine + `PomodoroRing` `CustomPainter` + daily session rollover + `SettingsSheet` focus duration).
 * **Phase 6 (Complete):** `StandBySplitScreen` 2-column widget stage (9 swipeable pages total in `StandbyScreen`: 7 clock faces + Pomodoro + Split-Screen), `OledBurnInGrid`, opt-in `MediaSessionManager` media controls (`MediaListenerService.kt`), and opt-in Open-Meteo `WeatherService` & `WeatherWidgetCard` (city-name geocoding, no location permission).
+* **v0.4.3.x — Standby Split-Screen & Polish (`0.4.3.1`):**
+  * **Phase 0.4.3.1 (Complete):** Upgraded `StandBySplitScreen` (`55:45` + divider + `scaleDown` guard + `48dp` Pomodoro button), `WeatherWidgetCard` (tap-to-open-settings & tap-to-retry), `MediaWidgetCard` (rounded ripple + null-media button guard), `PomodoroRing` (`LayoutBuilder` sizing with `>=48dp` buttons), and `BatteryPill` (theme-aware charging tint).
 * **v0.4.2.x — Clock Face Differentiation (`0.4.2.2`):**
   * **Phase 0.4.2.1 (Complete):** Added `clampedDim` & `fittedAlignment` on `AmoledTheme`; redesigned `BoldCondensedClock` (stacked `HH`/`MM` editorial poster + vertical date/seconds rail), `PixelMatrixClock` (`5×7` LED `CustomPainter` + dim-scaled unlit sockets + `:SS` badge), and `TiltedBoldClock` (`±0.10 rad` kinetic tilt + dual-layer stroked `MM`).
   * **Phase 0.4.2.2 (Complete):** Redesigned `MaterialExpressiveClock` (burn-in-safe `1.5px` outline stadium `HH` + rotated squircle `MM`) and `LiquidGlassClock` (dim-scaled specular rim + floating date pill), plus `v0_4_clock_diff_test.dart`.

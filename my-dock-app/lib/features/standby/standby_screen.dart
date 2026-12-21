@@ -345,6 +345,8 @@ class _StandbyScreenState extends State<StandbyScreen> {
               weatherCity: _settings.weatherCity,
               tempUnit: _settings.tempUnit,
               pomodoroController: _pomodoroController,
+              onOpenWeatherSettings: () =>
+                  _openSettingsSheet(initialTab: StudioTab.weather),
             ),
           ),
         ),

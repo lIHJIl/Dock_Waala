@@ -10,6 +10,7 @@ class WeatherWidgetCard extends StatefulWidget {
   final String city;
   final String tempUnit;
   final WeatherService? service;
+  final VoidCallback? onOpenSettings;
 
   const WeatherWidgetCard({
     super.key,
@@ -18,6 +19,7 @@ class WeatherWidgetCard extends StatefulWidget {
     required this.city,
     this.tempUnit = 'C',
     this.service,
+    this.onOpenSettings,
   });
 
   @override
@@ -100,78 +102,98 @@ class _WeatherWidgetCardState extends State<WeatherWidgetCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         color: const Color(0xFF0A0A0A),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: widget.theme.hairlineBorder),
       ),
       child: !widget.enabled
-          ? Row(
-              children: [
-                Icon(
-                  Icons.cloud_off_rounded,
-                  color: widget.theme.subtleText,
-                  size: 22,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Weather Off (Enable in Settings)',
-                    style: TextStyle(
+          ? InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: widget.onOpenSettings,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off_rounded,
                       color: widget.theme.subtleText,
-                      fontSize: 13,
+                      size: 22,
                     ),
-                  ),
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Icon(
-                  _weatherIcon(_snapshot?.weatherCode),
-                  color: widget.theme.effectiveAccent,
-                  size: 24,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _snapshot?.city ?? widget.city,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: widget.theme.effectiveAccent,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        _snapshot?.conditionLabel ??
-                            (_loading ? 'Updating...' : 'Tap to retry'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Weather Off (Enable in Settings)',
                         style: TextStyle(
                           color: widget.theme.subtleText,
-                          fontSize: 12,
+                          fontSize: 14,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    if (widget.onOpenSettings != null)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: widget.theme.subtleText,
+                      ),
+                  ],
                 ),
-                Text(
-                  _snapshot != null
-                      ? _formatTemp(_snapshot!.temperatureC)
-                      : '--°${widget.tempUnit}',
-                  style: TextStyle(
-                    fontFamily: 'JetBrainsMono',
-                    color: widget.theme.effectiveAccent,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                  ),
+              ),
+            )
+          : InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: _snapshot == null && !_loading ? _refresh : null,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(
+                  children: [
+                    Icon(
+                      _weatherIcon(_snapshot?.weatherCode),
+                      color: widget.theme.effectiveAccent,
+                      size: 26,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _snapshot?.city ?? widget.city,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: widget.theme.effectiveAccent,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            _snapshot?.conditionLabel ??
+                                (_loading ? 'Updating...' : 'Tap to retry'),
+                            style: TextStyle(
+                              color: widget.theme.subtleText,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      _snapshot != null
+                          ? _formatTemp(_snapshot!.temperatureC)
+                          : '--°${widget.tempUnit}',
+                      style: TextStyle(
+                        fontFamily: 'JetBrainsMono',
+                        color: widget.theme.effectiveAccent,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
